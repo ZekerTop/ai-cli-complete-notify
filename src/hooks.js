@@ -2,6 +2,8 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { spawnSync } = require('child_process');
+const { getGrokConfigPreview, getGrokHookStatus, installGrokHook, uninstallGrokHook } = require('./grok-hook-config');
+const { getAntigravityConfigPreview, getAntigravityHookStatus, installAntigravityHook, uninstallAntigravityHook } = require('./antigravity-hook-config');
 
 const HOOK_MARKER = 'ai-cli-complete-notify';
 const HOOK_MARKER_ALT = 'ai-reminder';
@@ -1134,12 +1136,16 @@ function getZcodeConfigPreview(exePath) {
 
 function getHookStatus(target) {
   if (target === 'herdr') return { herdr: getHerdrHookStatus() };
+  if (target === 'grok') return { grok: getGrokHookStatus() };
+  if (target === 'antigravity') return { antigravity: getAntigravityHookStatus() };
   return {
     claude: getClaudeHookStatus(),
     codex: getCodexHookStatus(),
     gemini: getGeminiHookStatus(),
     opencode: getOpenCodeHookStatus(),
     zcode: getZcodeHookStatus(),
+    grok: getGrokHookStatus(),
+    antigravity: getAntigravityHookStatus(),
     deepseek: {
       ...require('./deepseek-plugin').getDeepseekHookStatus(),
       desktop: require('./deepseek-desktop').getDeepseekDesktopStatus(),
@@ -1156,6 +1162,8 @@ function installHook(target) {
   if (target === 'opencode') return installOpenCodeHook(exePath);
   if (target === 'herdr') return installHerdrHook(exePath);
   if (target === 'zcode') return installZcodeHook(exePath);
+  if (target === 'grok') return installGrokHook(exePath);
+  if (target === 'antigravity') return installAntigravityHook(exePath);
   if (target === 'deepseek') return require('./deepseek-plugin').installDeepseekHook(exePath);
   return { ok: false, error: `Unknown target: ${target}` };
 }
@@ -1167,6 +1175,8 @@ function uninstallHook(target) {
   if (target === 'opencode') return uninstallOpenCodeHook();
   if (target === 'herdr') return uninstallHerdrHook();
   if (target === 'zcode') return uninstallZcodeHook();
+  if (target === 'grok') return uninstallGrokHook();
+  if (target === 'antigravity') return uninstallAntigravityHook();
   if (target === 'deepseek') return require('./deepseek-plugin').uninstallDeepseekHook();
   return { ok: false, error: `Unknown target: ${target}` };
 }
@@ -1193,6 +1203,8 @@ function getHookConfigPreview(target) {
   if (target === 'zcode') {
     return getZcodeConfigPreview(exePath);
   }
+  if (target === 'grok') return getGrokConfigPreview(exePath);
+  if (target === 'antigravity') return getAntigravityConfigPreview(exePath);
   if (target === 'deepseek') {
     return require('./deepseek-plugin').getDeepseekConfigPreview();
   }

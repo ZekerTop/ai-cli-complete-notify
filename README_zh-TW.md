@@ -2,9 +2,9 @@
 
 <img width="128" src="https://github.com/ZekerTop/ai-cli-complete-notify/blob/main/desktop/assets/tray.png?raw=true">
 
-# AI CLI Complete Notify (v2.19.0)
+# AI CLI Complete Notify (v2.20.0)
 
-![Version](https://img.shields.io/badge/version-2.19.0-blue.svg)
+![Version](https://img.shields.io/badge/version-2.20.0-blue.svg)
 ![License](https://img.shields.io/badge/license-ISC-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20WSL-lightgrey.svg)
 [![下載 macOS DMG](https://img.shields.io/github/v/release/ZekerTop/ai-cli-complete-notify?label=macOS%20DMG&logo=apple)](https://github.com/ZekerTop/ai-cli-complete-notify/releases/latest)
@@ -31,7 +31,7 @@
 
 ### 📖 簡介
 
-AI CLI Complete Notify 是面向 Claude Code / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness 的任務完成提醒工具。它可以在 AI 助手完成長時間任務後，透過桌面通知、聲音、Webhook、Telegram、Email 等方式提醒你，不必一直守在電腦前等待。
+AI CLI Complete Notify 是面向 Claude Code / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness / Grok CLI / Antigravity 的任務完成提醒工具。它可以在 AI 助手完成長時間任務後，透過桌面通知、聲音、Webhook、Telegram、Email 等方式提醒你，不必一直守在電腦前等待。
 
 **支援的通知方式：**
 
@@ -42,10 +42,10 @@ AI CLI Complete Notify 是面向 Claude Code / Codex / OpenCode / Gemini / ZCode
 ## ✨ 核心特性
 
 - 🎯 **智慧去抖**：依任務類型自動調整提醒時機，有工具呼叫時等待 60 秒，無工具呼叫時僅需 15 秒。
-- 🔀 **來源控制**：Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness 可分別設定啟用狀態、耗時閾值與通知通道。
+- 🔀 **來源控制**：Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness / Grok CLI / Antigravity 可分別設定啟用狀態、耗時閾值與通知通道。
 - 📡 **多通道推送**：Webhook、Telegram、Email、桌面通知與聲音可以同時啟用。
 - ⏱️ **耗時閾值**：只在任務超過指定時長後提醒，避免頻繁打擾。
-- 🪝 **Hooks + Watch 混合模式**：Claude Code / Codex / Gemini CLI / ZCode 可使用原生 Hook，OpenCode 可使用全域插件事件，DeepSeek Harness 使用本地插件，支援 macOS Desktop 一鍵掛載或其他 profile 手動安裝；支援 Watch 的來源保留備援。
+- 🪝 **Hooks + Watch 混合模式**：Claude Code / Codex / Gemini CLI / ZCode / Grok CLI / Antigravity 可使用原生 Hook，OpenCode 可使用全域插件事件，DeepSeek Harness 使用本地插件，支援 macOS Desktop 一鍵掛載或其他 profile 手動安裝；支援 Watch 的來源保留備援。
 - 🧠 **AI 摘要（可選）**：任務完成後產生短摘要，逾時或失敗時會回退到原始內容。
 - 🖥️ **桌面應用**：圖形化配置、語言切換、隱藏到托盤 / macOS 選單列、開機自啟。
 - 🔐 **設定分離**：執行設定與敏感憑證分離，`.env` 優先保存 Token、Webhook、Email 等資訊。
@@ -61,11 +61,11 @@ AI CLI Complete Notify 是面向 Claude Code / Codex / OpenCode / Gemini / ZCode
 - Claude Code 經常會把一個請求拆成多個子任務。為避免每個子任務都提醒，本工具只在整輪完成後發送提醒。
 - Watch 模式依賴日誌變化，需要一段去抖靜默時間確認結束，因此提醒不是即時觸發。
 - 若想要更快、更準確的提醒：Claude Code / Codex / Gemini CLI / ZCode 優先使用 Hook，OpenCode 優先使用全域插件。Codex 需用戶端版本支援原生 hooks 並完成信任；未支援或未啟用原生 hooks 的用戶端繼續使用 Watch；混合模式保留 Watch 備援。
-- 混合模式可同時使用 Hook 與 Watch，並對同一完成事件去重。從「整合 → 進階設定」選擇 **僅 Watch（排障）**，可暫停 Claude Code、Codex、Gemini CLI 的 Hook 提醒，這三個來源改由日誌監聽。OpenCode、Herdr、ZCode、DeepSeek Harness 仍使用各自的 Hook 或插件。
+- 混合模式可同時使用 Hook 與 Watch，並對同一完成事件去重。從「整合 → 進階設定」選擇 **僅 Watch（排障）**，可暫停 Claude Code、Codex、Gemini CLI 的 Hook 提醒，這三個來源改由日誌監聽。OpenCode、Herdr、ZCode、DeepSeek Harness、Grok CLI、Antigravity 仍使用各自的 Hook 或插件。
 
 ## Hooks 與 Watch 的差異
 
-- **Hook / 插件事件** 直接使用 AI CLI 自身發出的生命週期事件（例如 Claude Code / Codex / ZCode 的 `Stop`、Gemini CLI 的 `AfterAgent`、OpenCode 的 `session.status` idle），完成時機更接近真實狀態。
+- **Hook / 插件事件** 直接使用 AI CLI 自身發出的生命週期事件（例如 Claude Code / Codex / ZCode / Grok CLI / Antigravity 的 `Stop`、Gemini CLI 的 `AfterAgent`、OpenCode 的 `session.status` idle），完成時機更接近真實狀態。
 - **Hook** 不需要為對應工具長期常駐背景監聽器，空閒開銷更低。
 - **Watch** 為 Claude / Codex / Gemini 提供日誌備援，適合未支援或未啟用原生 hooks 的 Codex 用戶端，也適合尚未設定 Hook 的場景。
 
@@ -126,11 +126,17 @@ npm run dist:mac:dmg
 
 ## 🖥️ 桌面應用
 
+### 桌面版快速開始
+
+首次開啟桌面視窗時，應用程式會顯示「快速開始」。點選「開始設定」或「選工具」，即可前往「整合」安裝所需的 Hook 或插件。「開提醒」會開啟「來源」，請在該頁啟用工具，並勾選已在「通知」中開啟的管道。「試一條」會開啟「整合」中的測試面板。測好管道後，在 AI 工具中完成一回合，確認能收到自動提醒。
+
+點選「跳過引導」會回到「通知」，之後啟動時不再自動顯示。仍可從側欄的「使用指南」重新開啟，並用「返回」回到上一頁。關閉「系統 → 顯示使用指南」會同時隱藏側欄入口與啟動引導。重新開啟後會恢復側欄入口，並保留跳過記錄。
+
 ### 介面說明
 
 - **頂部列**：語言切換、Watch 監聽開關、視窗控制。
 - **通道設定**：設定 Webhook、Telegram、Email、桌面通知與聲音。
-- **來源設定**：分別設定 Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness 的啟用狀態與耗時閾值。
+- **來源設定**：分別設定 Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness / Grok CLI / Antigravity 的啟用狀態與耗時閾值。
 - **監聽設定**：設定輪詢間隔與去抖時間。
 - **確認提醒（預設關閉）**：僅在 Codex 出現需要選擇 / 提交的互動提示時提醒。
 - **AI 摘要**：設定 API URL、Key、模型與逾時回退。
@@ -255,6 +261,40 @@ dsh plugin --profile YOUR_PROFILE remove ai-cli-complete-notify-deepseek-plugin
 node ai-reminder.js hooks uninstall --target deepseek
 ```
 
+### Grok CLI（原生 Hook）
+
+Grok CLI 預設啟用（`sources.grok.enabled`）。若先前已在「來源」中關閉，升級後仍會維持關閉。兩種通知模式都使用原生 Hook。`UserPromptSubmit` 開始計時，主要工作階段的 `Stop` 回報 `end_turn` 時會檢查耗時閾值。閾值為 `0` 時，每個正常完成的回合皆可提醒。設為正數時，記錄的耗時須達指定分鐘數。提醒會依工作階段與提示去重。
+
+`Stop` 提供最終回覆時，提醒可附上原文，也可依「AI 摘要」的設定產生摘要。若要在 Webhook 摘要成功時一併保留原文，請設定 `WEBHOOK_INCLUDE_OUTPUT_WHEN_SUMMARY=true`。
+
+在「整合 → Grok CLI」安裝 Hook，或執行下方指令。整合會寫入獨立檔案 `$GROK_HOME/hooks/ai-cli-complete-notify.json`，預設位置為 `~/.grok/hooks/ai-cli-complete-notify.json`。
+
+```bash
+node ai-reminder.js hooks install --target grok
+node ai-reminder.js hooks status --target grok
+node ai-reminder.js hooks preview --target grok
+node ai-reminder.js hooks uninstall --target grok
+```
+
+在「來源」中確認 Grok CLI 已啟用，並勾選已在「通知」中開啟的管道。在你信任的專案中檢查 Hook，執行 `/hooks-trust`。開啟 `/hooks` 並按 `r` 重新載入，或重新啟動 Grok CLI，再到 `/hooks` 確認 `Stop` 已啟用。驗證實際 Hook 時，可將耗時閾值設為 `0`，在 Grok CLI 中完成一回合。可用 `GROK_WEBHOOK_URLS` 指定專用 Webhook 位址。
+
+如果其他 Stop Hook 阻止回合結束，Grok 可能在提醒送出後繼續工作。[Grok CLI 官方 Hook 文件](https://docs.x.ai/build/features/hooks)
+
+### Antigravity（原生 Hook）
+
+Antigravity 預設啟用（`sources.antigravity.enabled`）。若先前已在「來源」中關閉，升級後仍會維持關閉。兩種通知模式都使用原生 Hook。在「整合 → Antigravity」安裝 Hook，或執行下方指令。安裝會在 `~/.gemini/config/hooks.json` 新增本工具的設定項目，保留其他 Hook。
+
+```bash
+node ai-reminder.js hooks install --target antigravity
+node ai-reminder.js hooks status --target antigravity
+node ai-reminder.js hooks preview --target antigravity
+node ai-reminder.js hooks uninstall --target antigravity
+```
+
+在「來源」中確認 Antigravity 已啟用，並勾選已在「通知」中開啟的管道。接著在支援原生 Hook 的 Antigravity App、CLI 或 IDE 中開啟新對話。`PreInvocation` 開始計時。回合成功結束、代理程式完全閒置且達到耗時閾值時，`Stop` 會觸發完成提醒。可用 `ANTIGRAVITY_WEBHOOK_URLS` 指定專用 Webhook 位址。[Antigravity 官方 Hook 文件](https://antigravity.google/docs/hooks/)
+
+應用程式會使用 `Stop` 提供的最終回覆，或從本機對話記錄讀取相符回合的最終回覆。取得回覆後可附上原文，也可依「AI 摘要」的設定產生摘要。無法讀取回覆時，預設飛書卡片會保留完成資訊，並提示到 Antigravity 查看回覆。
+
 ### 可選第三方工具（Herdr）
 
 開啟 **第三方工具 → Herdr** 時會自動檢查狀態，也可依 **① 檢查 → ② 安裝並連接外掛…** 操作，再單獨啟用通知。Herdr 是獨立的終端工具，可在同一視窗執行、管理 Codex 等 AI 工具。僅通知在 Herdr 中執行的任務；Codex 桌面版使用者無需啟用。需要 Herdr ≥ 0.7.0、Bash 與 Python 3，macOS 應用使用內建 Node。就緒或成功顯示綠色，需要設定顯示黃色。關閉 Herdr 後，管道會灰顯並停用，但保留選擇。正常啟動與 watch 不探測 Herdr，進入頁面不會自動安裝。保留外掛自訂設定，不改變既有 AI 整合；僅使用選取且全域已啟用的管道。同一任務同時使用 Herdr 與原生整合可能重複通知。點擊 **?** 可展開或收合說明；外掛專案倉庫連結前往 [herdr-ai-notify](https://github.com/8liang/herdr-ai-notify)，貢獻者連結前往 [8liang](https://github.com/8liang) 的 GitHub 首頁。
@@ -321,6 +361,8 @@ WEBHOOK_URLS=https://open.feishu.cn/open-apis/bot/v2/hook/XXXXX
 # OPENCODE_WEBHOOK_URLS=https://example.com/opencode-hook
 # ZCODE_WEBHOOK_URLS=https://example.com/zcode-hook
 # DEEPSEEK_WEBHOOK_URLS=https://example.com/deepseek-hook
+# GROK_WEBHOOK_URLS=https://example.com/grok-hook
+# ANTIGRAVITY_WEBHOOK_URLS=https://example.com/antigravity-hook
 NOTIFICATION_ENABLED=true
 SOUND_ENABLED=true
 
@@ -386,7 +428,7 @@ macOS 建議：
 - `notify` 會忽略耗時閾值並直接發送提醒。
 - Webhook 預設使用飛書 post 格式；企業微信 / 釘釘會自動使用文字格式。
 - 手環 / 手錶提醒通常透過手機通知同步、Webhook 中轉、Telegram 或 Email 間接實現。
-- Hooks / 插件模式適合 Claude Code / 支援原生 hooks 的 Codex 用戶端 / Gemini CLI / OpenCode / ZCode / DeepSeek Harness；建議混合模式，為支援的來源保留 Watch 備援。Codex 需在 `/hooks` review / trust 並開啟 hooks。
+- Hooks / 插件模式適合 Claude Code / 支援原生 hooks 的 Codex 用戶端 / Gemini CLI / OpenCode / ZCode / DeepSeek Harness / Grok CLI / Antigravity；建議混合模式，為支援的來源保留 Watch 備援。Codex 需在 `/hooks` review / trust 並開啟 hooks。
 
 ## 版本歷史
 
@@ -395,6 +437,13 @@ macOS 建議：
 
 > `v2.x` 是目前的 Tauri 桌面版本線；`v1.x` 是舊 Electron 版本線。完整舊版本歷史可參考 [English](README.md) 或 [简体中文](README_zh.md)。
 
+
+### 2.20.0
+
+- 新增預設啟用的 Grok CLI 來源。原生 Hook 支援耗時閾值、回覆正文、選用的 AI 摘要，以及依工作階段和提示進行原子去重。
+- 新增預設啟用的 Antigravity 來源。回合成功結束且代理程式完全閒置時，原生 Hook 依耗時閾值發送去重後的提醒。可從 Hook 或相符回合的本機對話記錄取得最終回覆。
+- 飛書卡片新增 Grok CLI 與 Antigravity 圖示。無法取得 Antigravity 回覆時，預設卡片會顯示提示。
+- 桌面版首次開啟會顯示「快速開始」。可從側欄重新開啟，也可在「系統」關閉「顯示使用指南」。
 
 ### 2.19.0
 

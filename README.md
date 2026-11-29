@@ -2,9 +2,9 @@
 
 <img width="128" src="https://github.com/ZekerTop/ai-cli-complete-notify/blob/main/desktop/assets/tray.png?raw=true">
 
-# AI CLI Complete Notify (v2.19.0)
+# AI CLI Complete Notify (v2.20.0)
 
-![Version](https://img.shields.io/badge/version-2.19.0-blue.svg)
+![Version](https://img.shields.io/badge/version-2.20.0-blue.svg)
 ![License](https://img.shields.io/badge/license-ISC-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20WSL-lightgrey.svg)
 [![Download macOS DMG](https://img.shields.io/github/v/release/ZekerTop/ai-cli-complete-notify?label=macOS%20DMG&logo=apple)](https://github.com/ZekerTop/ai-cli-complete-notify/releases/latest)
@@ -31,7 +31,7 @@ English | [简体中文](README_zh.md) | [繁體中文](README_zh-TW.md) | [한�
 
 ### 📖 Introduction
 
-An intelligent task completion notification tool for Claude Code / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness, supporting multiple notification channels and flexible configuration options. Get notified automatically through various methods when AI assistants complete long-running tasks, so you don't have to wait in front of your computer.
+An intelligent task completion notification tool for Claude Code / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness / Grok CLI / Antigravity, supporting multiple notification channels and flexible configuration options. Get notified automatically through various methods when AI assistants complete long-running tasks, so you don't have to wait in front of your computer.
 
 **Supported Notification Methods:**
 
@@ -43,10 +43,10 @@ An intelligent task completion notification tool for Claude Code / Codex / OpenC
 ## ✨ Key Features(For more detailed update logs, please refer to the end of the article)
 
 - 🎯 **Smart Debouncing**: Automatically adjusts notification timing based on task type - 60s for tool calls, only 15s without tool calls
-- 🔀 **Source Control**: Independent enable/disable and threshold settings for Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness
+- 🔀 **Source Control**: Independent enable/disable and threshold settings for Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness / Grok CLI / Antigravity
 - 📡 **Multi-Channel Push**: Support multiple notification methods simultaneously to ensure message delivery
 - ⏱️ **Duration Threshold**: Only notify when tasks exceed the set duration to avoid frequent interruptions
-- 🪝 **Hooks + Watch Integration**: Claude Code / Codex / Gemini CLI / ZCode can use native hooks, OpenCode can use a global plugin, DeepSeek Harness uses a local plugin, with macOS Desktop mounting or manual registration in other profiles, and Watch remains available as a fallback for supported sources
+- 🪝 **Hooks + Watch Integration**: Claude Code / Codex / Gemini CLI / ZCode / Grok CLI / Antigravity can use native hooks, OpenCode can use a global plugin, DeepSeek Harness uses a local plugin, with macOS Desktop mounting or manual registration in other profiles, and Watch remains available as a fallback for supported sources
 - 🧠 **AI Summary (Optional)**: Generate a short summary quickly; fallback to the original task if it times out
 - 🖥️ **Desktop Application**: GUI configuration with language switching, tray hiding, and auto-start
 - 🔐 **Configuration Separation**: Runtime configuration separated from sensitive information for security
@@ -65,13 +65,13 @@ Benefits:
 
 - Claude Code often splits a request into sub-tasks. To avoid spam, this tool only notifies after the whole turn completes.
 - Log monitoring relies on a quiet period to confirm completion, so notifications are not instant (default 60s with tool calls, 15s without).
-- For faster completion alerts, prefer Hooks for Claude Code / Codex / Gemini CLI / ZCode and the global plugin for OpenCode. Codex requires a client version with native hook support and explicit hook trust; use Watch for clients without native hook support or with hooks disabled; hybrid mode keeps Watch as a fallback.
-- Watch and hooks **can run together in hybrid mode**. Use hooks or plugins with log monitoring as a fallback where supported. Codex Hook and Watch use the same session and turn to deduplicate completion alerts. DeepSeek Harness also deduplicates by session and turn, while other sources use content-based deduplication.
-- **Watch only (troubleshooting)** is under **Integrations → Advanced settings**. It pauses hook alerts for Claude Code, Codex, and Gemini CLI and relies on log monitoring for those sources. OpenCode, Herdr, ZCode, and DeepSeek Harness keep using their hooks or plugins.
+- For faster completion alerts, prefer Hooks for Claude Code / Codex / Gemini CLI / ZCode / Grok CLI / Antigravity and the global plugin for OpenCode. Codex requires a client version with native hook support and explicit hook trust; use Watch for clients without native hook support or with hooks disabled; hybrid mode keeps Watch as a fallback.
+- Watch and hooks **can run together in hybrid mode**. Use hooks or plugins with log monitoring as a fallback where supported. Codex Hook and Watch use the same session and turn to deduplicate completion alerts. DeepSeek Harness deduplicates by session and turn. Grok CLI deduplicates by session and prompt. Other sources use content-based deduplication.
+- **Watch only (troubleshooting)** is under **Integrations → Advanced settings**. It pauses hook alerts for Claude Code, Codex, and Gemini CLI and relies on log monitoring for those sources. OpenCode, Herdr, ZCode, DeepSeek Harness, Grok CLI, and Antigravity keep using their hooks or plugins.
 
 ## Hooks vs Watch
 
-- **Hooks / plugin events** use explicit lifecycle events emitted by the AI CLI itself. For Claude Code, supported Codex clients, Gemini CLI, OpenCode, ZCode, and DeepSeek Harness, that means reminders can fire closer to the real finish point instead of waiting for a quiet-period guess.
+- **Hooks / plugin events** use explicit lifecycle events emitted by the AI CLI itself. For Claude Code, supported Codex clients, Gemini CLI, OpenCode, ZCode, DeepSeek Harness, Grok CLI, and Antigravity, that means reminders can fire closer to the real finish point instead of waiting for a quiet-period guess.
 - **Hooks** do not require a long-running background watcher for those tools, which reduces idle overhead and lowers the chance of log-parsing false positives.
 - **Watch** provides a fallback for Claude / Codex / Gemini. It supports Codex clients without native hook support or with hooks disabled or unconfigured, but it depends on local logs and debounce time to infer that a turn has ended.
 - In practice, Hooks / plugin events were added because Claude Code's `Stop`, Codex's `Stop`, ZCode's `Stop`, Gemini CLI's `AfterAgent`, and OpenCode's `session.status` idle / `session.idle` / `session.error` events provide more timely and accurate completion signals than watch-based log polling. Codex can use native hooks when the client supports them; Watch remains available as a fallback.
@@ -133,12 +133,18 @@ npm run dist:mac:dmg
 
 ## 🖥️ Desktop Application Usage
 
+### Quick Start in the app
+
+The desktop app opens **Quick Start** the first time you open the window. **Start setup** and **Choose a tool** open **Integrations**, where you can install the tool's hook or plugin. **Enable notifications** opens **Sources**. Enable the source there and select a channel you have enabled in **Notifications**. **Send a test** opens the test panel in **Integrations**. After testing the channel, complete a turn in your AI tool to verify automatic delivery.
+
+**Skip guide** takes you to **Notifications** and stops Quick Start from opening automatically. Open **User Guide** in the sidebar any time and use **Back** to return to your previous page. Turn off **System → Show user guide** to hide the sidebar entry and the launch guide. Turning it back on restores the entry and keeps your previous skip choice.
+
 ### Interface Overview
 
 - **Top Bar**: Language switching, Watch monitoring toggle, window controls
 - **Channel Configuration**: Configure Webhook, Telegram, Email, and other notification channels
-- **Source Settings**: Set enable status and duration thresholds for Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness separately
-- **Integrations** shows the current notification mode above six cards with logos, status, and common actions. Configuration details and the command preview start collapsed.
+- **Source Settings**: Set enable status and duration thresholds for Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness / Grok CLI / Antigravity separately
+- **Integrations** shows the current notification mode above the tool cards with their status and common actions. Configuration details and the command preview start collapsed.
 - **Monitoring Configuration**: Set polling interval and debounce time with smart adjustment support
 - **Confirm reminder (default: OFF)**: Effective only in Watch mode. When enabled, it triggers only when Codex shows an interactive choice prompt that requires your selection or submission (Plan mode); normal output text will not trigger it. Only one reminder is sent per turn: once a confirm reminder is triggered, that turn will not send a separate task-complete reminder.
 - **Watch logs**: Persisted locally with one-click open and retention days.
@@ -251,7 +257,7 @@ Notes:
 node ai-reminder.js notify --source claude --task "Task completed"
 ```
 
-### Native Hooks / Plugin Mode (Recommended for Claude Code / Codex / Gemini CLI / OpenCode / ZCode / DeepSeek Harness)
+### Native Hooks / Plugin Mode (Recommended for Claude Code / Codex / Gemini CLI / OpenCode / ZCode / DeepSeek Harness / Grok CLI / Antigravity)
 
 ```bash
 # Check current hook status
@@ -336,6 +342,40 @@ dsh plugin --profile YOUR_PROFILE remove ai-cli-complete-notify-deepseek-plugin
 node ai-reminder.js hooks uninstall --target deepseek
 ```
 
+### Grok CLI (native hooks)
+
+Grok CLI is enabled by default (`sources.grok.enabled`). If you previously turned it off in **Sources**, it stays off after upgrading. Both notification modes use native hooks. `UserPromptSubmit` starts timing. `Stop` checks the duration threshold when the main session reports `end_turn`. A threshold of `0` allows every normal completion. A positive threshold requires a recorded duration of at least that many minutes. Alerts are deduplicated by session and prompt.
+
+When `Stop` supplies the final assistant reply, the alert can include it as original output. If **AI Summary** is configured, it can summarize that reply. Set `WEBHOOK_INCLUDE_OUTPUT_WHEN_SUMMARY=true` to keep the original reply alongside a successful Webhook summary.
+
+Install the hook in **Integrations → Grok CLI** or use the commands below. The integration writes a separate `$GROK_HOME/hooks/ai-cli-complete-notify.json` file (default `~/.grok/hooks/ai-cli-complete-notify.json`).
+
+```bash
+node ai-reminder.js hooks install --target grok
+node ai-reminder.js hooks status --target grok
+node ai-reminder.js hooks preview --target grok
+node ai-reminder.js hooks uninstall --target grok
+```
+
+In **Sources**, confirm **Grok CLI** is enabled and select a channel enabled in **Notifications**. In a project you trust, review the hooks and run `/hooks-trust`. Open `/hooks` and press `r` to reload, or restart Grok CLI. Confirm `Stop` is enabled in `/hooks`. To test delivery, set the duration threshold to `0` and complete a turn in Grok CLI. Set `GROK_WEBHOOK_URLS` to use dedicated Webhook destinations.
+
+If another Stop hook blocks completion, Grok can continue working after the reminder is sent. [Grok CLI hooks documentation](https://docs.x.ai/build/features/hooks)
+
+### Antigravity (native hooks)
+
+Antigravity is enabled by default (`sources.antigravity.enabled`). If you previously turned it off in **Sources**, it stays off after upgrading. Both notification modes use native hooks. Install the hook in **Integrations → Antigravity** or use the commands below. Installation adds one entry to `~/.gemini/config/hooks.json` and preserves the other hooks.
+
+```bash
+node ai-reminder.js hooks install --target antigravity
+node ai-reminder.js hooks status --target antigravity
+node ai-reminder.js hooks preview --target antigravity
+node ai-reminder.js hooks uninstall --target antigravity
+```
+
+In **Sources**, confirm **Antigravity** is enabled and select a channel enabled in **Notifications**. Start a new conversation in Antigravity App, CLI, or IDE with native hook support. `PreInvocation` starts timing. `Stop` sends a completion alert when the turn succeeds, the agent is fully idle, and the duration threshold is met. Set `ANTIGRAVITY_WEBHOOK_URLS` to use dedicated Webhook destinations. [Antigravity hook documentation](https://antigravity.google/docs/hooks/)
+
+The app uses the final reply supplied by `Stop` or reads the final response from the matching turn in the local conversation transcript. When a reply is available, it can appear as original output or be summarized if **AI Summary** is configured. If the reply is unavailable, the default Feishu card shows the completion details and asks you to view the reply in Antigravity.
+
 ### Optional third-party tools (Herdr)
 
 Open **Third-party tools → Herdr**. The page checks status automatically; use **① Check → ② Install and connect plugin…**, then enable notifications separately. Herdr is a standalone terminal tool for running and managing AI tools such as Codex in one window. Only tasks running inside Herdr send these notifications; Codex Desktop users do not need this integration. Requires Herdr ≥ 0.7.0, Bash and Python 3; the macOS app uses bundled Node. Ready/success is green; setup required is yellow. Turning Herdr off grays out and disables channel controls while preserving selections. Normal startup/watch does not probe Herdr, and opening this page does not install anything automatically. Custom plugin settings and existing AI integrations are preserved. Only selected, globally enabled channels are used. Using Herdr and a native integration for the same task may cause duplicate notifications. Click **?** to show or hide the Herdr explanation; **Plugin repository** opens [herdr-ai-notify](https://github.com/8liang/herdr-ai-notify), and the contributor link opens [8liang](https://github.com/8liang).
@@ -385,7 +425,7 @@ node ai-reminder.js stop --source gemini --task "Build project"
 
 ### Common Parameters
 
-- `--source` / `--sources`: Specify AI source (claude / codex / opencode / gemini / zcode / deepseek / all). `watch --sources all` currently covers Claude / Codex / Gemini; OpenCode, ZCode and DeepSeek Harness use the plugin / hook paths above.
+- `--source` / `--sources`: Specify AI source (claude / codex / opencode / gemini / zcode / deepseek / grok / antigravity / all). `watch --sources all` currently covers Claude / Codex / Gemini; OpenCode, ZCode, DeepSeek Harness, Grok CLI, and Antigravity use the plugin / hook paths above.
 - `--task`: Task description
 - `--interval-ms`: Polling interval (milliseconds)
 - `--gemini-quiet-ms`: Gemini debounce time (milliseconds)
@@ -431,6 +471,8 @@ WEBHOOK_URLS=https://open.feishu.cn/open-apis/bot/v2/hook/XXXXX
 # OPENCODE_WEBHOOK_URLS=https://example.com/opencode-hook
 # ZCODE_WEBHOOK_URLS=https://example.com/zcode-hook
 # DEEPSEEK_WEBHOOK_URLS=https://example.com/deepseek-hook
+# GROK_WEBHOOK_URLS=https://example.com/grok-hook
+# ANTIGRAVITY_WEBHOOK_URLS=https://example.com/antigravity-hook
 # Feishu card format (true/false). .env overrides settings.json.
 # WEBHOOK_USE_FEISHU_CARD=false
 # Webhooks send summary-only when AI summary succeeds by default.
@@ -600,7 +642,7 @@ macOS notes:
 - 🎯 **Smart debouncing** automatically adjusts wait time based on AI message type, improving notification accuracy
 - 💡 **Monitoring mode** is suitable for long-term operation, recommend setting auto-start or keeping it running in a background terminal
 - 💡 **EXE starts with Watch enabled by default**: toggle it in the top bar if you don?t need it.
-- 🪝 **Hooks / plugin mode** uses explicit completion events for Claude Code / supported Codex clients / Gemini CLI / OpenCode / ZCode / DeepSeek Harness. Hybrid mode is recommended: use hooks or plugins and keep Watch where available; Codex hooks require review / trust in `/hooks` and an enabled hooks runner.
+- 🪝 **Hooks / plugin mode** uses explicit completion events for Claude Code / supported Codex clients / Gemini CLI / OpenCode / ZCode / DeepSeek Harness / Grok CLI / Antigravity. Hybrid mode is recommended: use hooks or plugins and keep Watch where available; Codex hooks require review / trust in `/hooks` and an enabled hooks runner.
 - ✅ **Confirm prompt toggle guidance (default: OFF)**: turn it on if AI often asks “confirm/approve/continue”; keep it off if you only want final completion alerts without intermediate interruptions. Note: if you set `CODEX_COMPLETION_ONLY=1` in `.env`, Codex confirm alerts are disabled (set it to `0` or remove it).
 - 🧭 **Click to return** is more reliable but still best-effort due to OS focus rules; for VSCode extensions choose the VSCode target and ensure VSCode is not minimized
 
@@ -611,6 +653,13 @@ macOS notes:
 
 > `v2.x` is the current Tauri-based desktop line. `v1.x` was the Electron-based line.
 
+
+### 2.20.0
+
+- Added Grok CLI as an independent source enabled by default. Native hooks support duration thresholds, reply text, optional AI summaries, and atomic deduplication per session and prompt.
+- Added Antigravity as an independent source enabled by default. Native hooks send deduplicated alerts on successful, fully idle completion and include the final reply when it can be read from the hook or the matching turn's transcript.
+- Added Grok CLI and Antigravity logos to Feishu cards. The default Antigravity card explains when the reply is unavailable.
+- Added the desktop **Quick Start** guide for first launch, with a sidebar entry to reopen it and a **Show user guide** setting to hide it.
 
 ### 2.19.0
 

@@ -113,6 +113,25 @@ export default function AdvancedPanel({
             <label className="flex items-start gap-3 cursor-pointer">
               <input
                 type="checkbox"
+                checked={config.ui.showUserGuide !== false}
+                aria-describedby="show-user-guide-hint"
+                onChange={(event) => {
+                  const showUserGuide = event.target.checked;
+                  onUpdate((c) => ({ ...c, ui: { ...c.ui, showUserGuide } }));
+                }}
+                className={checkboxClass}
+              />
+              <span className="text-sm leading-relaxed">{t('advanced.showUserGuide')}</span>
+            </label>
+            <div id="show-user-guide-hint" className="pl-[30px] text-xs text-muted leading-relaxed">
+              {t('advanced.showUserGuideHint')}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
                 checked={config.ui.hideDockIcon}
                 onChange={() =>
                   onUpdate((c) => {

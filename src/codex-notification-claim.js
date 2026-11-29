@@ -165,4 +165,12 @@ function acquireDeepseekNotificationClaim(dedupeKey, options) {
   return acquireNotificationClaim('deepseek-notification-claims', dedupeKey, options);
 }
 
-module.exports = { acquireCodexNotificationClaim, acquireDeepseekNotificationClaim };
+function acquireGrokNotificationClaim(dedupeKey, options) {
+  return acquireNotificationClaim('grok-notification-claims', dedupeKey, options);
+}
+
+function acquireAntigravityNotificationClaim(dedupeKey, options) {
+  return acquireNotificationClaim('antigravity-notification-claims', dedupeKey, options);
+}
+
+module.exports = { acquireCodexNotificationClaim, acquireDeepseekNotificationClaim, acquireGrokNotificationClaim, acquireAntigravityNotificationClaim };

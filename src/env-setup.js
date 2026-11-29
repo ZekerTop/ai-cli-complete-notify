@@ -25,6 +25,12 @@ WEBHOOK_URLS=
 # OPENCODE_WEBHOOK_URLS=
 # ZCODE_WEBHOOK_URLS=
 # DEEPSEEK_WEBHOOK_URLS=
+# GROK_WEBHOOK_URLS=
+# ANTIGRAVITY_WEBHOOK_URLS=
+
+# Optional overrides for built-in Feishu card icons. Use keys returned by Feishu's image upload API.
+# FEISHU_ANTIGRAVITY_LOGO_KEY=
+# FEISHU_GROK_LOGO_KEY=
 
 # Telegram
 TELEGRAM_BOT_TOKEN=

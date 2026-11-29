@@ -22,12 +22,14 @@ import TestPanel from '@/components/TestPanel';
 import SummaryPanel from '@/components/SummaryPanel';
 import AdvancedPanel from '@/components/AdvancedPanel';
 import AboutProjectPanel from '@/components/AboutProjectPanel';
+import QuickStartCard from '@/components/QuickStartCard';
 import CloseDialog from '@/components/CloseDialog';
 
 declare const __APP_VERSION__: string;
 
 const VERSION = __APP_VERSION__;
 const appWindow = getCurrentWindow();
+const QUICK_START_DISMISSED_KEY = 'ai-notify-quick-start-dismissed';
 
 export default function App() {
   const { i18n } = useTranslation();
@@ -35,7 +37,17 @@ export default function App() {
   const { config, load, save, update, loading, error, setConfig } = useConfig();
   const watch = useWatch();
   const hooks = useHooks();
-  const [activePanel, setActivePanel] = useState('notifications');
+  const [selectedPanel, setSelectedPanel] = useState<string | null>(() => {
+    try {
+      if (localStorage.getItem(QUICK_START_DISMISSED_KEY) === 'true') return 'notifications';
+    } catch {}
+    return null;
+  });
+  const showUserGuide = config?.ui.showUserGuide !== false;
+  const requestedPanel = selectedPanel ?? 'guide';
+  const activePanel = requestedPanel === 'guide' && !showUserGuide ? 'notifications' : requestedPanel;
+  const guideReturnPanel = useRef('notifications');
+  const [quickStartFocus, setQuickStartFocus] = useState<string | null>(null);
   const [showCloseDialog, setShowCloseDialog] = useState(false);
   const [startupStatus, setStartupStatus] = useState<StartupStatus | null>(null);
   const [envStatus, setEnvStatus] = useState<EnvSetupStatus | null>(null);
@@ -231,6 +243,40 @@ export default function App() {
     [i18n, update],
   );
 
+  useEffect(() => {
+    if (!quickStartFocus) return;
+    const target = document.getElementById(quickStartFocus);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    setQuickStartFocus(null);
+  }, [quickStartFocus]);
+
+  const navigateToPanel = (target: string) => {
+    if (activePanel === 'guide') {
+      try {
+        localStorage.setItem(QUICK_START_DISMISSED_KEY, 'true');
+      } catch {}
+    }
+    setSelectedPanel(target);
+  };
+
+  const openQuickStart = () => {
+    if (activePanel === 'guide') return;
+    guideReturnPanel.current = activePanel;
+    setSelectedPanel('guide');
+    setQuickStartFocus('quick-start-title');
+  };
+
+  const dismissQuickStart = () => {
+    navigateToPanel(guideReturnPanel.current);
+    setQuickStartFocus('main-content');
+  };
+
+  const navigateFromQuickStart = (target: 'integrations' | 'sources' | 'test') => {
+    navigateToPanel(target === 'test' ? 'integrations' : target);
+    setQuickStartFocus(target === 'test' ? 'notification-test' : 'main-content');
+  };
+
   if (!config) {
     const isZh = i18n.language.toLowerCase().startsWith('zh');
 
@@ -270,7 +316,8 @@ export default function App() {
     <div className="app-frame">
       <Sidebar
         activePanel={activePanel}
-        onNavigate={setActivePanel}
+        onNavigate={navigateToPanel}
+        onOpenGuide={showUserGuide ? openQuickStart : undefined}
         version={VERSION}
         hasUpdate={release.hasUpdate}
         language={config.ui.language}
@@ -289,8 +336,8 @@ export default function App() {
           }
         }}
       />
-      <main key={activePanel} className="content-shell scroll-smooth">
-        {showEnvBanner && envStatus && (
+      <main id="main-content" tabIndex={-1} key={activePanel} className="content-shell scroll-smooth">
+        {activePanel !== 'guide' && showEnvBanner && envStatus && (
           <div
             className={`mx-4 mt-4 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${
               envStatus.status === 'loaded'
@@ -343,7 +390,7 @@ export default function App() {
             >✕</button>
           </div>
         )}
-        {showHooksBanner && (
+        {activePanel !== 'guide' && showHooksBanner && (
           <div className="mx-4 mt-4 flex items-start gap-3 rounded-xl border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 text-sm">
             <span className="mt-0.5 text-yellow-400">⚠</span>
             <span className="flex-1 text-yellow-200/90">
@@ -358,7 +405,14 @@ export default function App() {
             >✕</button>
           </div>
         )}
-        <div className="content-inner">
+        <div className={activePanel === 'guide' ? 'content-inner quick-start-layout' : 'content-inner'}>
+          {activePanel === 'guide' && (
+            <QuickStartCard
+              firstRun={selectedPanel === null}
+              onNavigate={navigateFromQuickStart}
+              onDismiss={dismissQuickStart}
+            />
+          )}
           {activePanel === 'notifications' && (
             <>
               <ChannelsPanel config={config} onUpdate={update} />

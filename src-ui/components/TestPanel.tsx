@@ -49,7 +49,7 @@ export default function TestPanel() {
   };
 
   return (
-    <Panel title={t('section.test.title')} subtitle={t('section.test.sub')}>
+    <Panel title={t('section.test.title')} titleId="notification-test" subtitle={t('section.test.sub')}>
       <div className="flex items-center gap-2.5 flex-wrap">
         <label className="text-sm">{t('test.source')}</label>
         <select
@@ -63,6 +63,8 @@ export default function TestPanel() {
           <option value="gemini">Gemini</option>
           <option value="zcode">ZCode</option>
           <option value="deepseek">DeepSeek Harness</option>
+          <option value="grok">{t('source.grok')}</option>
+          <option value="antigravity">{t('source.antigravity')}</option>
         </select>
 
         <label className="text-sm">{t('test.duration')}</label>

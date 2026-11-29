@@ -94,7 +94,7 @@ export default function SourcesPanel({ config, onUpdate }: Props) {
                       className="w-16 rounded-2xl border border-white/[0.10] bg-black/20 px-2 py-2 text-center text-[13px] text-[var(--text)] outline-none"
                     />
                   </div>
-                  <Switch checked={s.enabled} onChange={() => toggleSource(src.key)} />
+                  <Switch label={t(src.titleKey)} checked={s.enabled} onChange={() => toggleSource(src.key)} />
                 </div>
               </div>
 

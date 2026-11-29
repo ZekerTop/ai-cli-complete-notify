@@ -26,7 +26,9 @@ function loadUiModule(relativePath, language = 'en', overrides = {}) {
     if (name === '@/lib/sidecar') return { sidecar: () => { throw new Error('UI rendering must not run a sidecar'); } };
     if (name === '@/lib/types') return loadUiModule('src-ui/lib/types.ts', language, overrides);
     if (name === './ui/Panel') return { default: ({ children }) => React.createElement('section', null, children) };
-    if (name === './ui/SourceLogo') return loadUiModule('src-ui/components/ui/SourceLogo.tsx', language, overrides);
+    if (name === './ui/SourceLogo' || name === './ui/Switch') {
+      return loadUiModule(`src-ui/components/${name.slice(2)}.tsx`, language, overrides);
+    }
     if (name.startsWith('@/assets/')) return { default: path.basename(name) };
     return require(name);
   };
@@ -71,21 +73,21 @@ function renderHooks(installed, language, desktop, message = '') {
 }
 
 test('integration details are collapsed and a saved Watch mode is visible above them', () => {
-  const titles = ['Claude Code', 'Codex', 'Gemini CLI', 'ZCode', 'OpenCode', 'DeepSeek Harness'];
-  const keys = ['claude', 'codex', 'gemini', 'zcode', 'opencode', 'deepseek'];
+  const titles = ['Claude Code', 'Codex', 'Gemini CLI', 'ZCode', 'OpenCode', 'DeepSeek Harness', 'Grok CLI', 'Antigravity'];
+  const keys = ['claude', 'codex', 'gemini', 'zcode', 'opencode', 'deepseek', 'grok', 'antigravity'];
   for (const language of ['en', 'zh-CN']) {
     const labels = JSON.parse(fs.readFileSync(path.join(root, 'src-ui/i18n', `${language}.json`), 'utf8'));
     const props = hooksProps(true, { available: true, registered: true, activation: 'unknown' });
     props.config.ui.notificationMode = 'watch';
     props.onUpdate = () => assert.fail('Rendering must preserve the saved notification mode');
-    for (const key of keys.slice(0, -1)) {
+    for (const key of keys.filter(key => key !== 'deepseek')) {
       props.hooks.status[key] = { installed: true, settingsPath: `/fixture/${key}/config` };
     }
     props.hooks.preview = 'Fixture command for the preview';
     const HooksPanel = loadUiModule('src-ui/components/HooksPanel.tsx', language).default;
     const html = renderToStaticMarkup(React.createElement(HooksPanel, props));
     const details = [...html.matchAll(/<details\b([^>]*)>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)];
-    assert.equal(details.length, 8);
+    assert.equal(details.length, keys.length + 2);
     for (const detail of details) assert.doesNotMatch(detail[1], /\bopen(?:=|\s|$)/);
     assert.ok(details[0][2].includes(labels['hooks.mode.watch']));
     assert.ok(!details[0][2].includes(labels['hooks.mode.hooks']));
@@ -96,15 +98,59 @@ test('integration details are collapsed and a saved Watch mode is visible above 
       const start = index === 0 ? details[0].index + details[0][0].length : details[index].index + details[index][0].length;
       const card = html.slice(start, detail.index);
       assert.ok(card.includes(titles[index]));
-      assert.ok(card.includes(`src="${SOURCES.find(source => source.key === key).logo}"`));
+      const source = SOURCES.find(source => source.key === key);
+      assert.ok(source.logo, `${key} must have a logo`);
+      assert.ok(card.includes(`src="${source.logo}"`));
       assert.ok(detail[2].includes(labels['hooks.configDetails']));
       assert.ok(detail[3].includes(props.hooks.status[key].settingsPath));
       assert.ok(!card.includes(props.hooks.status[key].settingsPath));
       if (key === 'codex') assert.ok(detail[3].includes(labels['hooks.codex.trustHint']));
+      if (key === 'grok') assert.ok(detail[3].includes(labels['hooks.grok.trustHint']));
+      if (key === 'antigravity') assert.ok(detail[3].includes(labels['hooks.antigravity.enableHint']));
       if (key === 'deepseek') assert.ok(card.includes(labels['hooks.deepseek.desktopRegistered']));
     });
     assert.ok(details.at(-1)[2].includes(labels['hooks.configPreview']));
     assert.ok(details.at(-1)[3].includes(props.hooks.preview));
+    assert.match(details.at(-1)[3], /<option value="antigravity">Antigravity<\/option>/);
+  }
+});
+
+test('Grok CLI and Antigravity default to on and preserve independently saved off settings', () => {
+  const { normalizeConfig } = require('../src/config');
+  const initialConfig = normalizeConfig({
+    version: 2,
+    sources: { codex: { enabled: true, minDurationMinutes: 7 } },
+  });
+  for (const language of ['en', 'zh-CN']) {
+    const SourcesPanel = loadUiModule('src-ui/components/SourcesPanel.tsx', language).default;
+    let config = initialConfig;
+    const onUpdate = (update) => { config = update(config); };
+    function findSwitch(children, label) {
+      for (const node of React.Children.toArray(children)) {
+        if (!React.isValidElement(node)) continue;
+        if (node.props.label === label) return node;
+        const child = findSwitch(node.props.children, label);
+        if (child) return child;
+      }
+    }
+
+    const html = renderToStaticMarkup(React.createElement(SourcesPanel, { config, onUpdate }));
+    assert.match(html, /<img src="grok\.svg"/);
+    assert.match(html, /<img src="antigravity-color\.svg"/);
+    assert.match(html, /<input type="checkbox" aria-label="Grok CLI" checked=""\/>/);
+    assert.match(html, /<input type="checkbox" aria-label="Antigravity" checked=""\/>/);
+
+    const grok = findSwitch(SourcesPanel({ config, onUpdate }), 'Grok CLI');
+    grok.props.onChange();
+    assert.equal(config.sources.grok.enabled, false);
+    assert.equal(config.sources.antigravity.enabled, true);
+
+    const antigravity = findSwitch(SourcesPanel({ config, onUpdate }), 'Antigravity');
+    antigravity.props.onChange();
+    const reloaded = normalizeConfig(JSON.parse(JSON.stringify(config)));
+    assert.equal(reloaded.sources.grok.enabled, false);
+    assert.equal(reloaded.sources.antigravity.enabled, false);
+    assert.deepEqual(reloaded.sources.codex, initialConfig.sources.codex);
   }
 });
 

@@ -22,6 +22,7 @@ const DEFAULT_CONFIG = {
     closeBehavior: 'ask', // ask | tray | exit
     autostart: false,
     silentStart: false,
+    showUserGuide: true,
     watchLogRetentionDays: 7,
     autoFocusOnNotify: false,
     forceMaximizeOnFocus: false,
@@ -168,6 +169,32 @@ const DEFAULT_CONFIG = {
     },
     deepseek: {
       enabled: false,
+      minDurationMinutes: 0,
+      webhookUrls: [],
+      channels: {
+        webhook: true,
+        telegram: false,
+        sound: true,
+        desktop: true,
+        email: false,
+        gotify: false
+      }
+    },
+    grok: {
+      enabled: true,
+      minDurationMinutes: 0,
+      webhookUrls: [],
+      channels: {
+        webhook: true,
+        telegram: false,
+        sound: true,
+        desktop: true,
+        email: false,
+        gotify: false
+      }
+    },
+    antigravity: {
+      enabled: true,
       minDurationMinutes: 0,
       webhookUrls: [],
       channels: {

@@ -15,6 +15,7 @@ const NAV_ITEMS = [
 interface SidebarProps {
   activePanel: string;
   onNavigate: (id: string) => void;
+  onOpenGuide?: () => void;
   version: string;
   hasUpdate?: boolean;
   language: string;
@@ -26,6 +27,7 @@ interface SidebarProps {
 export default function Sidebar({
   activePanel,
   onNavigate,
+  onOpenGuide,
   version,
   hasUpdate = false,
   language,
@@ -91,6 +93,17 @@ export default function Sidebar({
         </div>
 
         <nav className="nav-list">
+          {onOpenGuide && (
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              aria-current={activePanel === 'guide' ? 'page' : undefined}
+              className={`nav-item nav-guide${activePanel === 'guide' ? ' active' : ''}`}
+            >
+              <span className="nav-label">{t('nav.guide')}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          )}
           {NAV_ITEMS.map((item) => (
             <button
               key={item.id}

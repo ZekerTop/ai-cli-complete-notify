@@ -9,6 +9,8 @@ const SOURCE_ENV_NAMES = [
   'GEMINI_WEBHOOK_URLS',
   'OPENCODE_WEBHOOK_URLS',
   'ZCODE_WEBHOOK_URLS',
+  'GROK_WEBHOOK_URLS',
+  'ANTIGRAVITY_WEBHOOK_URLS',
   'WEBHOOK_URLS',
 ];
 
@@ -96,20 +98,26 @@ test('source environment URLs override source config and global URLs without dup
   assert.deepEqual(hosts, ['claude-one.test', 'claude-two.test']);
 });
 
-test('Claude and Codex route to different source environment URLs', async (t) => {
+test('Claude, Codex, Grok, and Antigravity route to different source environment URLs', async (t) => {
   resetWebhookEnv(t);
   const hosts = mockHttpsRequests(t);
   process.env.CLAUDE_WEBHOOK_URLS = 'https://claude-only.test/hook';
   process.env.CODEX_WEBHOOK_URLS = 'https://codex-only.test/hook';
+  process.env.GROK_WEBHOOK_URLS = 'https://grok-only.test/hook';
+  process.env.ANTIGRAVITY_WEBHOOK_URLS = 'https://antigravity-only.test/hook';
   process.env.WEBHOOK_URLS = 'https://global-env.test/hook';
   const config = buildConfig(['https://global-config.test/hook']);
 
   const claudeResult = await sendForSource(config, 'claude');
   const codexResult = await sendForSource(config, 'codex');
+  const grokResult = await sendForSource(config, 'grok');
+  const antigravityResult = await sendForSource(config, 'antigravity');
 
   assert.equal(claudeResult.ok, true);
   assert.equal(codexResult.ok, true);
-  assert.deepEqual(hosts, ['claude-only.test', 'codex-only.test']);
+  assert.equal(grokResult.ok, true);
+  assert.equal(antigravityResult.ok, true);
+  assert.deepEqual(hosts, ['claude-only.test', 'codex-only.test', 'grok-only.test', 'antigravity-only.test']);
 });
 
 test('source settings URLs override the global environment URL', async (t) => {

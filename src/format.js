@@ -5,6 +5,8 @@ const SOURCE_LABELS = {
   gemini: 'Gemini',
   herdr: 'Herdr',
   deepseek: 'DeepSeek Harness',
+  grok: 'Grok CLI',
+  antigravity: 'Antigravity',
   zcode: 'ZCode'
 };
 

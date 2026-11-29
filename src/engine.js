@@ -11,9 +11,14 @@ const { notifyGotify } = require('./notifiers/gotify');
 const { summarizeTaskDetailed } = require('./summary');
 const { focusTarget } = require('./focus');
 const { checkAndRememberNotification, forgetNotification, makeNotificationFingerprint } = require('./state');
-const { acquireCodexNotificationClaim, acquireDeepseekNotificationClaim } = require('./codex-notification-claim');
+const { acquireCodexNotificationClaim, acquireDeepseekNotificationClaim, acquireGrokNotificationClaim, acquireAntigravityNotificationClaim } = require('./codex-notification-claim');
 
 const NOTIFICATION_DEDUPE_MS = Math.max(30 * 1000, Number(process.env.NOTIFICATION_DEDUPE_MS || 2 * 60 * 1000));
+const SOURCE_NOTIFICATION_CLAIMS = new Map([
+  ['deepseek', acquireDeepseekNotificationClaim],
+  ['grok', acquireGrokNotificationClaim],
+  ['antigravity', acquireAntigravityNotificationClaim],
+]);
 
 // Pre-warm PowerShell WPF assemblies on module load for faster desktop notifications
 if (process.platform === 'win32') prewarmWpf();
@@ -72,12 +77,6 @@ function buildSummaryDiagnostics(result, skipped) {
 function shouldSkipByNotificationMode({ sourceName, fromHook, notificationMode }) {
   const mode = notificationMode === 'hooks' ? 'hooks' : 'watch';
   const hookCapable = sourceName === 'claude' || sourceName === 'codex' || sourceName === 'gemini';
-
-  // OpenCode / Herdr / ZCode / DeepSeek have no watch path and always use hooks, so a
-  // mode meant to gate log polling must never silence their only signal.
-  if (sourceName === 'opencode' || sourceName === 'herdr' || sourceName === 'zcode' || sourceName === 'deepseek') {
-    return null;
-  }
 
   // Watch-only mode means log polling for Claude/Codex/Gemini: suppress their
   // installed hooks so the mode option keeps a distinct engine meaning.
@@ -148,9 +147,10 @@ async function sendNotifications({ source, taskInfo, durationMs, cwd, projectNam
     if (sourceName === 'codex' && explicitDedupeKey.startsWith('codex-complete:')) {
       notificationClaim = await acquireCodexNotificationClaim(explicitDedupeKey, { dedupeMs: NOTIFICATION_DEDUPE_MS });
       duplicated = !notificationClaim;
-    } else if (sourceName === 'deepseek') {
+    } else if (SOURCE_NOTIFICATION_CLAIMS.has(sourceName)) {
       const fingerprint = makeNotificationFingerprint({ source: sourceName, cwd: dedupeCwd, text: dedupeText });
-      notificationClaim = await acquireDeepseekNotificationClaim(fingerprint, { dedupeMs: NOTIFICATION_DEDUPE_MS });
+      const acquireClaim = SOURCE_NOTIFICATION_CLAIMS.get(sourceName);
+      notificationClaim = await acquireClaim(fingerprint, { dedupeMs: NOTIFICATION_DEDUPE_MS });
       duplicated = !notificationClaim;
     } else {
       if (sourceName === 'codex') notificationAttemptToken = randomBytes(16).toString('hex');

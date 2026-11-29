@@ -5,11 +5,12 @@ const test = require('node:test');
 
 test('Feishu interactive cards preserve output and use the source’s logo', async (t) => {
   const originalRequest = https.request;
-  const previousEnv = {
-    WEBHOOK_USE_FEISHU_CARD: process.env.WEBHOOK_USE_FEISHU_CARD,
-    WEBHOOK_FORMAT: process.env.WEBHOOK_FORMAT,
-    WEBHOOK_INCLUDE_OUTPUT_WHEN_SUMMARY: process.env.WEBHOOK_INCLUDE_OUTPUT_WHEN_SUMMARY,
-  };
+  const envNames = [
+    'WEBHOOK_USE_FEISHU_CARD', 'WEBHOOK_FORMAT', 'WEBHOOK_INCLUDE_OUTPUT_WHEN_SUMMARY', 'WEBHOOK_URLS',
+    'ZCODE_WEBHOOK_URLS', 'DEEPSEEK_WEBHOOK_URLS', 'GROK_WEBHOOK_URLS', 'ANTIGRAVITY_WEBHOOK_URLS',
+    'FEISHU_ANTIGRAVITY_LOGO_KEY', 'FEISHU_GROK_LOGO_KEY',
+  ];
+  const previousEnv = Object.fromEntries(envNames.map((key) => [key, process.env[key]]));
   let postedPayload = null;
 
   t.after(() => {
@@ -19,9 +20,7 @@ test('Feishu interactive cards preserve output and use the source’s logo', asy
       else process.env[key] = value;
     }
   });
-  delete process.env.WEBHOOK_USE_FEISHU_CARD;
-  delete process.env.WEBHOOK_FORMAT;
-  delete process.env.WEBHOOK_INCLUDE_OUTPUT_WHEN_SUMMARY;
+  for (const key of envNames) delete process.env[key];
 
   https.request = (_options, callback) => {
     let body = '';
@@ -91,6 +90,48 @@ test('Feishu interactive cards preserve output and use the source’s logo', asy
     tag: 'custom_icon', img_key: 'img_v3_0217k_08a616d9-b683-41cf-ab9e-1ba8ac77de1g',
   });
   assert.match(JSON.stringify(postedPayload.card), /DeepSeek final answer/);
+
+  const sources = [
+    { source: 'antigravity', env: 'FEISHU_ANTIGRAVITY_LOGO_KEY' },
+    { source: 'grok', env: 'FEISHU_GROK_LOGO_KEY' },
+  ];
+  const sendSourceCard = async (source, outputContent) => {
+    const sourceLabel = getSourceLabel(source);
+    const result = await notifyWebhook({
+      config: { channels: { webhook: { urls: ['https://open.feishu.cn/open-apis/bot/v2/hook/test'], useFeishuCard: true } } },
+      sourceName: source, sourceLabel, taskInfo: `${sourceLabel} 完成`,
+      timestamp: '2026/11/28 15:20:05', durationText: '31s', outputContent, summaryUsed: false,
+    });
+    assert.equal(result.ok, true);
+    return postedPayload.card;
+  };
+
+  const defaultKeys = new Map();
+  for (const { source } of sources) {
+    const card = await sendSourceCard(source, '');
+    assert.equal(card.header.icon.tag, 'custom_icon');
+    assert.match(card.header.icon.img_key, /^img_[\w-]+$/);
+    defaultKeys.set(source, card.header.icon.img_key);
+    assert.match(card.header.title.content, new RegExp(getSourceLabel(source)));
+    const body = JSON.stringify(card.body);
+    assert.match(body, /31s/);
+    assert.match(body, /AI提醒/);
+    assert.doesNotMatch(body, /原文|Antigravity 完成|Grok CLI 完成/);
+    if (source === 'antigravity') assert.match(body, /未能读取本轮回复正文/);
+    else assert.doesNotMatch(body, /未能读取本轮回复正文/);
+  }
+  assert.notEqual(defaultKeys.get('antigravity'), defaultKeys.get('grok'));
+  process.env.FEISHU_GROK_LOGO_KEY = 'https://example.test/grok.svg';
+  assert.equal((await sendSourceCard('grok', '')).header.icon.img_key, defaultKeys.get('grok'));
+
+  for (const { source, env } of sources) process.env[env] = `img_v3_fixture_${source}`;
+  for (const { source, env } of sources) {
+    const reply = `${getSourceLabel(source)} final answer`;
+    const card = await sendSourceCard(source, reply);
+    assert.deepEqual(card.header.icon, { tag: 'custom_icon', img_key: process.env[env] });
+    assert.match(JSON.stringify(card.body), /原文/);
+    assert.ok(JSON.stringify(card.body).includes(reply));
+  }
 });
 
 test('Feishu card hides original output by default when summary is present', async (t) => {

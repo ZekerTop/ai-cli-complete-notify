@@ -2,9 +2,9 @@
 
 <img width="128" src="https://github.com/ZekerTop/ai-cli-complete-notify/blob/main/desktop/assets/tray.png?raw=true">
 
-# AI CLI Complete Notify (v2.19.0)
+# AI CLI Complete Notify (v2.20.0)
 
-![Version](https://img.shields.io/badge/version-2.19.0-blue.svg)
+![Version](https://img.shields.io/badge/version-2.20.0-blue.svg)
 ![License](https://img.shields.io/badge/license-ISC-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20WSL-lightgrey.svg)
 [![macOS DMG 다운로드](https://img.shields.io/github/v/release/ZekerTop/ai-cli-complete-notify?label=macOS%20DMG&logo=apple)](https://github.com/ZekerTop/ai-cli-complete-notify/releases/latest)
@@ -31,7 +31,7 @@
 
 ### 📖 소개
 
-AI CLI Complete Notify는 Claude Code / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness 작업 완료 알림 도구입니다. AI 도구가 긴 작업을 마쳤을 때 데스크톱 알림, 소리, Webhook, Telegram, Email 등 여러 채널로 알려 주기 때문에 컴퓨터 앞에서 계속 기다릴 필요가 없습니다.
+AI CLI Complete Notify는 Claude Code / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness / Grok CLI / Antigravity 작업 완료 알림 도구입니다. AI 도구가 긴 작업을 마쳤을 때 데스크톱 알림, 소리, Webhook, Telegram, Email 등 여러 채널로 알려 주기 때문에 컴퓨터 앞에서 계속 기다릴 필요가 없습니다.
 
 **지원 알림 채널:**
 
@@ -42,10 +42,10 @@ AI CLI Complete Notify는 Claude Code / Codex / OpenCode / Gemini / ZCode / Deep
 ## ✨ 주요 기능
 
 - 🎯 **스마트 디바운스**: 작업 유형에 따라 알림 시점을 자동 조정합니다. 도구 호출이 있으면 기본 60초, 없으면 기본 15초를 기다립니다.
-- 🔀 **소스별 제어**: Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness를 각각 켜고 끌 수 있으며, 시간 임계값과 알림 채널도 따로 설정할 수 있습니다.
+- 🔀 **소스별 제어**: Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness / Grok CLI / Antigravity를 각각 켜고 끌 수 있으며, 시간 임계값과 알림 채널도 따로 설정할 수 있습니다.
 - 📡 **멀티 채널 알림**: Webhook, Telegram, Email, 데스크톱 알림, 사운드를 동시에 사용할 수 있습니다.
 - ⏱️ **소요 시간 임계값**: 지정한 시간보다 오래 걸린 작업에만 알림을 보내 불필요한 방해를 줄입니다.
-- 🪝 **Hooks + Watch 혼합 방식**: Claude Code / Codex / Gemini CLI / ZCode는 네이티브 Hook을, OpenCode는 전역 플러그인 이벤트를 사용할 수 있으며 DeepSeek Harness는 macOS Desktop 등록 또는 다른 profile의 수동 등록을 지원하는 로컬 플러그인을 사용하며, 지원 소스에서는 Watch를 폴백으로 유지합니다.
+- 🪝 **Hooks + Watch 혼합 방식**: Claude Code / Codex / Gemini CLI / ZCode / Grok CLI / Antigravity는 네이티브 Hook을, OpenCode는 전역 플러그인 이벤트를 사용할 수 있으며 DeepSeek Harness는 macOS Desktop 등록 또는 다른 profile의 수동 등록을 지원하는 로컬 플러그인을 사용하며, 지원 소스에서는 Watch를 폴백으로 유지합니다.
 - 🧠 **AI 요약(선택 사항)**: 작업 완료 후 짧은 요약을 생성하고, 실패하거나 시간 초과되면 원래 내용으로 되돌아갑니다.
 - 🖥️ **데스크톱 앱**: GUI 설정, 언어 전환, 트레이/메뉴 막대 숨김, 로그인 시 자동 시작을 지원합니다.
 - 🔐 **설정 분리**: 실행 설정과 민감한 토큰/키를 분리하여 `.env`로 관리할 수 있습니다.
@@ -61,7 +61,7 @@ AI CLI Complete Notify는 Claude Code / Codex / OpenCode / Gemini / ZCode / Deep
 - Claude Code는 하나의 요청을 여러 하위 작업으로 나눌 수 있습니다. 알림이 과도하게 발생하지 않도록 이 도구는 전체 턴이 끝났을 때만 알림을 보냅니다.
 - Watch 모드는 로그 변화를 기반으로 완료를 추정하므로 조용한 시간이 지나야 알림이 발생합니다. 즉시 알림이 아닙니다.
 - 더 빠르고 정확한 알림이 필요하면 Claude Code / Codex / Gemini CLI / ZCode는 Hook을, OpenCode는 전역 플러그인을 우선 사용하세요. Codex는 네이티브 hooks 지원 버전과 신뢰 승인이 필요합니다. 네이티브 hooks를 지원하지 않거나 hooks가 꺼진 클라이언트는 Watch를 계속 사용하며, 혼합 모드에서도 Watch 폴백을 유지합니다.
-- 혼합 모드를 권장합니다. Hook과 Watch를 함께 사용하며 같은 완료 이벤트의 중복 알림을 제거합니다. 문제를 점검할 때는 **Integrations → Advanced settings → Watch only (troubleshooting)**를 선택하세요. 이 모드는 Claude Code, Codex, Gemini CLI의 Hook 알림을 끄고 Watch의 로그 감시로 알립니다. OpenCode, Herdr, ZCode, DeepSeek Harness는 각 소스의 Hook 또는 플러그인을 사용합니다.
+- 혼합 모드를 권장합니다. Hook과 Watch를 함께 사용하며 같은 완료 이벤트의 중복 알림을 제거합니다. 문제를 점검할 때는 **Integrations → Advanced settings → Watch only (troubleshooting)**를 선택하세요. 이 모드는 Claude Code, Codex, Gemini CLI의 Hook 알림을 끄고 Watch의 로그 감시로 알립니다. OpenCode, Herdr, ZCode, DeepSeek Harness, Grok CLI, Antigravity는 각 소스의 Hook 또는 플러그인을 사용합니다.
 
 ## Hooks와 Watch의 차이
 
@@ -70,6 +70,16 @@ AI CLI Complete Notify는 Claude Code / Codex / OpenCode / Gemini / ZCode / Deep
 - **Watch**는 Claude / Codex / Gemini에 로그 기반 폴백을 제공합니다. 네이티브 hooks가 미지원, 비활성화 또는 미구성 상태인 Codex 클라이언트에서 유용합니다.
 
 ## 🚀 빠른 시작
+
+### 데스크톱 앱 첫 설정
+
+앱을 처음 열면 기본적으로 **Quick Start**가 표시됩니다.
+
+1. **Start setup**을 클릭해 **Integrations**로 이동하고, 사용하는 도구에 필요한 Hook이나 플러그인을 설치합니다.
+2. **Sources**에서 도구를 켜고 **Notifications**에서 활성화한 알림 채널을 선택합니다.
+3. **Integrations → Test notification**으로 채널을 확인한 뒤, AI 도구에서 실제로 한 턴을 완료해 자동 알림을 확인합니다.
+
+**Skip guide**를 선택하면 **Notifications**로 이동하며 다음 실행부터 안내가 자동으로 표시되지 않습니다. 사이드바의 **User Guide**에서 다시 열 수 있고, **Back**을 누르면 이전 화면으로 돌아갑니다. **System → Show user guide**를 끄면 시작 안내와 사이드바 항목을 숨깁니다. 다시 켜면 사이드바 항목이 복원되며 건너뛴 기록은 유지됩니다.
 
 ### Windows 사용자
 
@@ -130,8 +140,8 @@ npm run dist:mac:dmg
 
 - **상단 바**: 언어 전환, Watch 토글, 창 제어.
 - **채널 설정**: Webhook, Telegram, Email, 데스크톱 알림, 사운드 설정.
-- **소스 설정**: Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness별 활성화 상태와 시간 임계값 설정.
-- **Integrations** 페이지 상단에 현재 알림 모드가 표시됩니다. **Advanced settings**에서 모드를 바꿀 수 있습니다. 카드 6개에서 각 도구의 로고, 설정 상태, 주요 작업을 확인하세요. 이벤트와 설정 파일 경로는 카드의 **Configuration details**에서 볼 수 있습니다. 설정 상세 정보와 하단의 **Command and configuration preview**는 기본적으로 접혀 있습니다.
+- **소스 설정**: Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness / Grok CLI / Antigravity별 활성화 상태와 시간 임계값 설정.
+- **Integrations** 페이지 상단에 현재 알림 모드가 표시됩니다. **Advanced settings**에서 모드를 바꿀 수 있습니다. 카드에서 각 도구의 설정 상태와 주요 작업을 확인하세요. 이벤트와 설정 파일 경로는 카드의 **Configuration details**에서 볼 수 있습니다. 설정 상세 정보와 하단의 **Command and configuration preview**는 기본적으로 접혀 있습니다.
 - **감시 설정**: 폴링 간격과 디바운스 시간 설정.
 - **확인 알림(기본 OFF)**: Codex가 선택/제출이 필요한 대화형 프롬프트를 표시할 때만 알림을 보냅니다.
 - **AI 요약**: API URL, Key, 모델, 타임아웃 fallback 설정.
@@ -251,6 +261,42 @@ dsh plugin --profile YOUR_PROFILE remove ai-cli-complete-notify-deepseek-plugin
 node ai-reminder.js hooks uninstall --target deepseek
 ```
 
+### Grok CLI (네이티브 Hook)
+
+Grok CLI는 독립 소스이며 기본으로 켜져 있습니다(`sources.grok.enabled`). 이전 설정에서 이미 껐다면 그 설정을 유지합니다. 두 알림 모드 모두 네이티브 Hook을 사용합니다. `UserPromptSubmit`에서 타이머를 시작하고 메인 세션의 턴이 정상 종료되면 `Stop`에서 소요 시간 임계값을 확인합니다. 임계값이 `0`이면 정상 종료된 턴마다 알림을 받을 수 있습니다. 양수이면 기록된 소요 시간이 해당 분 수에 도달해야 합니다. 세션과 프롬프트 단위로 중복 알림을 제거합니다.
+
+`Stop`이 최종 응답을 제공하면 알림에 본문을 포함할 수 있습니다. **AI Summary**를 설정하고 켜면 해당 본문의 요약도 사용할 수 있습니다.
+
+**Integrations → Grok CLI**에서 Hook을 설치하거나 아래 명령을 사용하세요. 별도 파일 `$GROK_HOME/hooks/ai-cli-complete-notify.json`에 설정을 씁니다. 기본 위치는 `~/.grok/hooks/ai-cli-complete-notify.json`입니다.
+
+```bash
+node ai-reminder.js hooks install --target grok
+node ai-reminder.js hooks status --target grok
+node ai-reminder.js hooks preview --target grok
+node ai-reminder.js hooks uninstall --target grok
+```
+
+**Sources**에서 Grok CLI와 필요한 알림 채널이 켜져 있는지 확인하세요. 신뢰하는 프로젝트에서 Hook을 검토한 뒤 `/hooks-trust`를 실행하세요. `/hooks`를 열고 `r`을 눌러 다시 불러오거나 Grok CLI를 재시작하세요. `/hooks`에서 `Stop`이 활성화되어 있는지 확인하세요. 실제 Hook을 검증하려면 임계값을 `0`으로 설정하고 Grok CLI에서 한 턴을 완료하세요. `GROK_WEBHOOK_URLS`로 전용 Webhook URL을 지정할 수 있습니다.
+
+다른 Stop Hook이 종료를 막으면 알림이 전송된 뒤에도 Grok이 작업을 계속할 수 있습니다. [Grok CLI 공식 Hook 문서](https://docs.x.ai/build/features/hooks)
+
+### Antigravity (네이티브 Hook)
+
+**Integrations → Antigravity**에서 Hook을 설치한 뒤 **Sources**에서 Antigravity와 필요한 알림 채널이 켜져 있는지 확인하세요. 네이티브 Hook을 지원하는 Antigravity App, CLI 또는 IDE에서 새 대화를 시작하세요. 설치는 `~/.gemini/config/hooks.json`에 이 도구의 설정 항목을 추가하며 기존 Hook은 유지합니다.
+
+소스에서 실행하는 경우 CLI로도 Hook을 관리할 수 있습니다.
+
+```bash
+node ai-reminder.js hooks install --target antigravity
+node ai-reminder.js hooks status --target antigravity
+node ai-reminder.js hooks preview --target antigravity
+node ai-reminder.js hooks uninstall --target antigravity
+```
+
+Antigravity는 기본으로 켜져 있습니다(`sources.antigravity.enabled`). 이전 설정에서 이미 껐다면 그 설정을 유지합니다. 두 알림 모드 모두 네이티브 Hook을 사용합니다. `PreInvocation`에서 타이머를 시작하고 턴이 정상 종료되어 에이전트가 완전히 유휴 상태가 되면 `Stop`에서 소요 시간 임계값을 확인합니다.
+
+`Stop`에 최종 응답이 있으면 해당 본문을 사용하고, 없으면 대화 로그에서 같은 턴의 최종 응답을 읽습니다. 본문을 가져오면 설정된 **AI Summary**도 사용할 수 있습니다. 본문을 가져오지 못해도 완료 시각과 소요 시간을 알리며, 기본 Feishu 카드에는 Antigravity에서 응답을 확인하라는 안내가 표시됩니다. `ANTIGRAVITY_WEBHOOK_URLS`로 전용 Webhook URL을 지정할 수 있습니다. [Antigravity 공식 Hook 문서](https://antigravity.google/docs/hooks/)
+
 ### 선택적 타사 도구 (Herdr)
 
 **Third-party tools → Herdr**를 열면 상태를 자동으로 확인합니다. **① Check → ② Install and connect plugin…** 순서로 진행한 다음 알림을 별도로 켜세요. Herdr는 한 창에서 Codex 같은 AI 도구를 실행하고 관리하는 독립적인 터미널 도구입니다. Herdr 안에서 실행한 작업만 알림 대상이며, Codex 데스크톱 사용자에게는 필요하지 않습니다. Herdr ≥ 0.7.0, Bash, Python 3가 필요하며 macOS 앱은 내장 Node를 사용합니다. 준비 완료·성공은 녹색, 설정이 필요한 상태는 노란색으로 표시합니다. Herdr를 끄면 채널 조작이 회색으로 비활성화되지만 선택은 유지됩니다. 일반 시작 및 watch에서는 Herdr를 호출하지 않으며 페이지를 열어도 자동 설치하지 않습니다. 사용자 설정과 기존 AI 연동을 유지하고, 선택했으며 전역으로 활성화된 채널만 사용합니다. 같은 작업에 기본 연동과 Herdr를 함께 사용하면 중복 알림이 발생할 수 있습니다. **?**를 클릭하면 설명을 펼치거나 접을 수 있습니다. **Plugin repository**는 [herdr-ai-notify](https://github.com/8liang/herdr-ai-notify)로, 기여자 링크는 [8liang](https://github.com/8liang)의 GitHub 프로필로 이동합니다.
@@ -317,6 +363,8 @@ WEBHOOK_URLS=https://open.feishu.cn/open-apis/bot/v2/hook/XXXXX
 # OPENCODE_WEBHOOK_URLS=https://example.com/opencode-hook
 # ZCODE_WEBHOOK_URLS=https://example.com/zcode-hook
 # DEEPSEEK_WEBHOOK_URLS=https://example.com/deepseek-hook
+# GROK_WEBHOOK_URLS=https://example.com/grok-hook
+# ANTIGRAVITY_WEBHOOK_URLS=https://example.com/antigravity-hook
 NOTIFICATION_ENABLED=true
 SOUND_ENABLED=true
 
@@ -382,7 +430,7 @@ macOS 참고:
 - `notify` 명령은 시간 임계값을 무시하고 즉시 알림을 보냅니다.
 - Webhook은 기본적으로 Feishu post 형식을 사용합니다. WeCom/DingTalk는 텍스트 형식으로 전송됩니다.
 - 스마트 밴드/워치 알림은 보통 휴대폰 알림 동기화, Webhook relay, Telegram, Email을 통해 간접적으로 구현합니다.
-- Hooks / 플러그인 모드는 Claude Code / 지원되는 Codex 클라이언트 / Gemini CLI / OpenCode / ZCode / DeepSeek Harness에 적합하며, 지원 소스에서는 Watch 폴백을 함께 쓰는 혼합 모드를 권장합니다. Codex는 `/hooks`에서 review / trust를 완료하고 hooks를 켜야 합니다.
+- Hooks / 플러그인 모드는 Claude Code / 지원되는 Codex 클라이언트 / Gemini CLI / OpenCode / ZCode / DeepSeek Harness / Grok CLI / Antigravity에 적합하며, 지원 소스에서는 Watch 폴백을 함께 쓰는 혼합 모드를 권장합니다. Codex는 `/hooks`에서 review / trust를 완료하고 hooks를 켜야 합니다.
 
 ## 변경 이력
 
@@ -391,6 +439,13 @@ macOS 참고:
 
 > `v2.x`는 현재 Tauri 기반 데스크톱 라인이고, `v1.x`는 이전 Electron 라인입니다. 전체 이전 버전 이력은 [English](README.md) 또는 [简体中文](README_zh.md)를 참고하세요.
 
+
+### 2.20.0
+
+- 기본으로 켜지는 독립 소스로 Grok CLI를 추가했습니다. 네이티브 Hook은 소요 시간 임계값, `Stop`이 제공하는 최종 응답, 선택적 AI 요약, 세션과 프롬프트 단위의 중복 제거를 지원합니다.
+- 기본으로 켜지는 독립 소스로 Antigravity를 추가했습니다. 턴이 정상 종료되고 유휴 상태에 들어가면 완료를 알리며, 해당 턴의 최종 응답을 가져올 수 있으면 본문도 사용할 수 있습니다. 가져오지 못한 경우 기본 Feishu 카드에 확인 방법을 안내합니다.
+- 데스크톱 앱과 Feishu 알림 카드에 Grok CLI 및 Antigravity 로고를 추가했습니다.
+- 데스크톱 앱에 첫 설정용 **Quick Start**를 추가했습니다. 건너뛴 뒤에도 사이드바에서 다시 열 수 있고 **System**에서 안내를 숨길 수 있습니다.
 
 ### 2.19.0
 

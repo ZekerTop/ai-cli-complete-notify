@@ -30,6 +30,8 @@ const TARGETS: { key: SourceKey; title: string; descKey: string }[] = [
   { key: 'zcode', title: 'ZCode', descKey: 'hooks.zcode.desc' },
   { key: 'opencode', title: 'OpenCode', descKey: 'hooks.opencode.desc' },
   { key: 'deepseek', title: 'DeepSeek Harness', descKey: 'hooks.deepseek.desc' },
+  { key: 'grok', title: 'Grok CLI', descKey: 'hooks.grok.desc' },
+  { key: 'antigravity', title: 'Antigravity', descKey: 'hooks.antigravity.desc' },
 ];
 
 const MODE_OPTIONS: {
@@ -51,6 +53,8 @@ export default function HooksPanel({ config, onUpdate, hooks, onHooksStatusChang
     opencode: '',
     zcode: '',
     deepseek: '',
+    grok: '',
+    antigravity: '',
   });
   const [loading, setLoading] = useState<Record<HookTarget, boolean>>({
     claude: false,
@@ -59,6 +63,8 @@ export default function HooksPanel({ config, onUpdate, hooks, onHooksStatusChang
     opencode: false,
     zcode: false,
     deepseek: false,
+    grok: false,
+    antigravity: false,
   });
   const [previewOpen, setPreviewOpen] = useState(false);
   const currentMode = MODE_OPTIONS[config.ui.notificationMode === 'watch' ? 1 : 0];
@@ -114,7 +120,9 @@ export default function HooksPanel({ config, onUpdate, hooks, onHooksStatusChang
     }
     if (target !== 'deepseek' && target === previewTarget) await hooks.refreshPreview(target);
     setLoading((c) => ({ ...c, [target]: false }));
-    const successKey = target === 'deepseek' ? 'hooks.deepseek.generateOk' : 'hooks.installOk';
+    const successKey = target === 'deepseek' ? 'hooks.deepseek.generateOk'
+      : target === 'grok' ? 'hooks.grok.trustHint'
+      : target === 'antigravity' ? 'hooks.antigravity.enableHint' : 'hooks.installOk';
     const failureKey = target === 'deepseek' ? 'hooks.deepseek.generateFail' : 'hooks.installFail';
     setTransientMessage(target, result.ok ? t(successKey) : target === 'deepseek' ? deepseekError(result, failureKey) : `${t(failureKey)}: ${result.output}`);
     await checkAndNotifyStatus();
@@ -276,6 +284,8 @@ export default function HooksPanel({ config, onUpdate, hooks, onHooksStatusChang
                 <div className="mt-1.5 space-y-1.5 leading-relaxed">
                   <p>{t(target.descKey)}</p>
                   {target.key === 'codex' && <p>{t('hooks.codex.trustHint')}</p>}
+                  {target.key === 'grok' && <p>{t('hooks.grok.trustHint')}</p>}
+                  {target.key === 'antigravity' && <p>{t('hooks.antigravity.enableHint')}</p>}
                   {useDesktopMount && desktopRegistered && !needsRepair && <p>{t('hooks.deepseek.updateHint')}</p>}
                   {settingsPath && <p className="break-all font-mono text-[11px]">{settingsPath}</p>}
                   {(useDesktopMount || (!installed && openButton)) && (

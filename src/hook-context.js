@@ -495,4 +495,6 @@ module.exports = {
   getZcodeHookNotificationContext,
   looksLikeClaudeFailure,
   normalizeGeminiSessionScope,
+  readTailUtf8,
+  safeJsonParse,
 };

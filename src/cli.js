@@ -19,6 +19,8 @@ const {
 } = require('./hook-context');
 const { getCodexHookNotificationContext } = require('./codex-hook');
 const { getDeepseekHookNotificationContext } = require('./deepseek-hook');
+const { getGrokHookNotificationContext } = require('./grok-hook');
+const { getAntigravityHookNotificationContext } = require('./antigravity-hook');
 const { exec, spawn } = require('child_process');
 const path = require('path');
 
@@ -42,25 +44,27 @@ function printHelp() {
   ${invoke} watch  [--sources all] [--interval-ms 1000] [--gemini-quiet-ms 3000] [--claude-quiet-ms 60000] [--quiet]
   ${invoke} paths
   ${invoke} env-status [--create-example]
-  ${invoke} hooks  status    [--target herdr]
-  ${invoke} hooks  install   --target claude|codex|gemini|opencode|herdr|zcode|deepseek
+  ${invoke} hooks  status    [--target herdr|grok|antigravity]
+  ${invoke} hooks  install   --target claude|codex|gemini|opencode|herdr|zcode|deepseek|grok|antigravity
   ${invoke} hooks  mount     --target deepseek
-  ${invoke} hooks  uninstall --target claude|codex|gemini|opencode|herdr|zcode|deepseek
-  ${invoke} hooks  preview   --target claude|codex|gemini|opencode|herdr|zcode|deepseek
+  ${invoke} hooks  uninstall --target claude|codex|gemini|opencode|herdr|zcode|deepseek|grok|antigravity
+  ${invoke} hooks  preview   --target claude|codex|gemini|opencode|herdr|zcode|deepseek|grok|antigravity
   ${invoke} config
 
 说明:
-  - source 支持: claude / codex / opencode / gemini / herdr / zcode / deepseek
+  - source 支持: claude / codex / opencode / gemini / herdr / zcode / deepseek / grok / antigravity
   - 阈值提醒建议使用 start/stop（自动计算耗时）
   - 最省事的接入方式是 run：由 ${PRODUCT_NAME} 负责计时并在命令结束后提醒
   - 交互式 / VSCode 插件场景建议使用 watch：自动监听本机日志并在每次回复完成后提醒（Claude / Codex / Gemini）
   - hooks：Claude Code / Codex / Gemini CLI 使用原生 hooks；Codex 安装后请在 /hooks 中审核并信任配置，保持 hooks 功能开启；OpenCode 通过全局 plugin 接收 session.status idle / session.idle / session.error 事件；Herdr 通过 herdr plugin install 安装 herdr-ai-notify 插件并写入 AI_REMINDER_PATH 配置；ZCode 通过用户级 config.json 注册 UserPromptSubmit / Stop process hooks（安装后完全退出 ZCode 并新建会话）
   - DeepSeek Harness：macOS Desktop 完全退出后可一键挂载；其他 profile 可生成本地原生插件后手动挂载。只提醒直接用户主会话的成功完成，不使用 Watch
+  - Grok CLI：UserPromptSubmit 计时，Stop 发送回合完成提醒。安装后重载 Grok hooks，并确认项目已受信任
+  - Antigravity：PreInvocation 计时，在执行正常结束且后台任务完成时发送提醒。安装后新建 Antigravity 会话
 
 配置:
   - settings: ${getConfigPath()}
   - dataDir: ${getDataDir()}
-  - env: WEBHOOK_URLS, <SOURCE>_WEBHOOK_URLS (CLAUDE/CODEX/GEMINI/OPENCODE/ZCODE/DEEPSEEK), TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, EMAIL_HOST/EMAIL_USER/EMAIL_PASS/EMAIL_FROM/EMAIL_TO
+  - env: WEBHOOK_URLS, <SOURCE>_WEBHOOK_URLS (CLAUDE/CODEX/GEMINI/OPENCODE/ZCODE/DEEPSEEK/GROK/ANTIGRAVITY), TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, EMAIL_HOST/EMAIL_USER/EMAIL_PASS/EMAIL_FROM/EMAIL_TO
 `);
 }
 
@@ -79,7 +83,7 @@ function sleep(ms) {
 }
 
 function isValidHookTarget(target) {
-  return target === 'claude' || target === 'codex' || target === 'gemini' || target === 'opencode' || target === 'herdr' || target === 'zcode' || target === 'deepseek';
+  return ['claude', 'codex', 'gemini', 'opencode', 'herdr', 'zcode', 'deepseek', 'grok', 'antigravity'].includes(target);
 }
 
 async function runCli(argv) {
@@ -249,17 +253,19 @@ async function runCli(argv) {
 
     if (subCommand === 'install') {
       if (!isValidHookTarget(target)) {
-        console.error('请指定 --target claude / codex / gemini / opencode / herdr / zcode / deepseek');
+        console.error('请指定 --target claude / codex / gemini / opencode / herdr / zcode / deepseek / grok / antigravity');
         return { ok: false, mode: 'hooks', error: 'Missing or invalid --target' };
       }
       const result = installHook(target);
       if (flags.json) {
-        console.log(JSON.stringify({ ok: result.ok, step: result.step, errorCode: result.errorCode }));
+        const error = target === 'antigravity' ? result.error : undefined;
+        console.log(JSON.stringify({ ok: result.ok, step: result.step, errorCode: result.errorCode, error }));
       } else {
         console.log(result.ok
           ? `${target === 'deepseek' ? '已生成本地插件' : `已安装 ${target} 集成`} -> ${result.settingsPath}`
           : `安装失败: ${result.error}`);
         if (result.ok && target === 'codex') console.log('请在 Codex 的 /hooks 中审核并信任新增 hooks；如已关闭 hooks 功能，请自行开启。');
+        if (result.ok && target === 'grok') console.log('请在 Grok 的 /hooks 中按 r 重载。对于你信任的项目，使用 /hooks-trust 授权。');
         if (result.ok && target === 'deepseek') {
           console.log(result.instructions);
           console.log(result.installCommand);
@@ -270,11 +276,11 @@ async function runCli(argv) {
 
     if (subCommand === 'uninstall') {
       if (!isValidHookTarget(target)) {
-        console.error('请指定 --target claude / codex / gemini / opencode / herdr / zcode / deepseek');
+        console.error('请指定 --target claude / codex / gemini / opencode / herdr / zcode / deepseek / grok / antigravity');
         return { ok: false, mode: 'hooks', error: 'Missing or invalid --target' };
       }
       const result = uninstallHook(target);
-      if (target === 'deepseek' && flags.json) {
+      if ((target === 'deepseek' || target === 'antigravity') && flags.json) {
         console.log(JSON.stringify({ ok: result.ok, errorCode: result.errorCode, error: result.error }));
         return { ok: result.ok, mode: 'hooks', subCommand, result, exitCode: result.ok ? 0 : 1 };
       }
@@ -389,7 +395,10 @@ async function runCli(argv) {
     const isGeminiHook = fromHook && source === 'gemini';
     const isCodexHook = fromHook && source === 'codex';
     const isDeepseekHook = fromHook && source === 'deepseek';
-    const silentStdoutHook = isZcodeHook || isGeminiHook || isCodexHook || isDeepseekHook;
+    const isGrokHook = fromHook && source === 'grok';
+    const isAntigravityHook = fromHook && source === 'antigravity';
+    const noDesktopStdout = isCodexHook || isDeepseekHook || isGrokHook || isAntigravityHook;
+    const silentStdoutHook = isZcodeHook || isGeminiHook || noDesktopStdout;
     const originalLog = console.log;
     const desktopStdout = process.env.AI_CLI_COMPLETE_NOTIFY_DESKTOP_STDOUT;
     const durationMinutes = toNumberOrNull(flags['duration-minutes']);
@@ -399,7 +408,7 @@ async function runCli(argv) {
       console.log = (...args) => console.error(...args);
     }
     // Native hook stdout must not be used by the Tauri notification bridge.
-    if (isCodexHook || isDeepseekHook) process.env.AI_CLI_COMPLETE_NOTIFY_DESKTOP_STDOUT = '0';
+    if (noDesktopStdout) process.env.AI_CLI_COMPLETE_NOTIFY_DESKTOP_STDOUT = '0';
 
     try {
       let hookContext = null;
@@ -413,27 +422,38 @@ async function runCli(argv) {
       if (isZcodeHook && hookContext?.hook_event_name === 'UserPromptSubmit') {
         return { ok: true, mode: 'notify', result: { skipped: true, reason: 'ZCode turn started', results: [] } };
       }
-      const effectiveCwd = (hookContext && hookContext.cwd) || cwd;
-      const effectiveTask = (hookContext && hookContext.task_info) || taskInfo;
-      const claudeOnlyInteractive = source === 'claude'
-        ? loadConfig()?.sources?.claude?.onlyInteractive !== false
-        : false;
-      const hookNotificationContext =
-        isCodexHook
-          ? getCodexHookNotificationContext(hookContext, effectiveTask)
-          : isDeepseekHook
-            ? getDeepseekHookNotificationContext(hookContext, effectiveTask)
-            : fromHook && source === 'claude'
-              ? getClaudeHookNotificationContext(hookContext, effectiveTask, { onlyInteractive: claudeOnlyInteractive })
-              : fromHook && source === 'gemini'
-                ? getGeminiHookNotificationContext(hookContext, effectiveTask)
-                : fromHook && source === 'opencode'
-                  ? getOpenCodeHookNotificationContext(hookContext, effectiveTask)
-                  : fromHook && source === 'herdr'
-                    ? getHerdrHookNotificationContext(hookContext, effectiveTask)
-                    : fromHook && source === 'zcode'
-                      ? getZcodeHookNotificationContext(hookContext, effectiveTask)
-                      : null;
+      const effectiveCwd = (!isAntigravityHook && hookContext?.cwd) || cwd;
+      const effectiveTask = (!isAntigravityHook && hookContext?.task_info) || taskInfo;
+      const claudeSources = fromHook && source === 'claude' ? loadConfig()?.sources : null;
+      const grokOwnsEvent = claudeSources?.grok?.enabled && hookContext?.hookEventName === 'stop'
+        && process.env.GROK_HOOK_EVENT === 'stop' && require('./hooks').getHookStatus('grok').grok.installed;
+      if (grokOwnsEvent) {
+        return { ok: true, mode: 'notify', result: { skipped: true, reason: 'Grok CLI hook handles this event', results: [] } };
+      }
+      if ((isGrokHook || isAntigravityHook) && !loadConfig()?.sources?.[source]?.enabled) {
+        const result = { skipped: true, reason: `source ${source} disabled`, results: [] };
+        printResult(result);
+        return { ok: true, mode: 'notify', result };
+      }
+      const hookNotificationContext = isAntigravityHook
+        ? getAntigravityHookNotificationContext(flags['antigravity-event'], hookContext, effectiveTask)
+        : isGrokHook
+          ? getGrokHookNotificationContext(hookContext, effectiveTask)
+          : isCodexHook
+            ? getCodexHookNotificationContext(hookContext, effectiveTask)
+            : isDeepseekHook
+              ? getDeepseekHookNotificationContext(hookContext, effectiveTask)
+              : fromHook && source === 'claude'
+                ? getClaudeHookNotificationContext(hookContext, effectiveTask, { onlyInteractive: claudeSources?.claude?.onlyInteractive !== false })
+                : fromHook && source === 'gemini'
+                  ? getGeminiHookNotificationContext(hookContext, effectiveTask)
+                  : fromHook && source === 'opencode'
+                    ? getOpenCodeHookNotificationContext(hookContext, effectiveTask)
+                    : fromHook && source === 'herdr'
+                      ? getHerdrHookNotificationContext(hookContext, effectiveTask)
+                      : fromHook && source === 'zcode'
+                        ? getZcodeHookNotificationContext(hookContext, effectiveTask)
+                        : null;
 
       if (hookNotificationContext && hookNotificationContext.skip) {
         const skipped = {
@@ -452,9 +472,9 @@ async function runCli(argv) {
       const result = await sendNotifications({
         source,
         taskInfo: hookNotificationContext?.taskInfo || effectiveTask,
-        durationMs: isCodexHook || isDeepseekHook ? hookNotificationContext?.durationMs : isZcodeHook ? zcodeTiming?.durationMs : durationMs,
-        cwd: effectiveCwd,
-        force: !isZcodeHook && !isCodexHook && !isDeepseekHook && Boolean(flags.force),
+        durationMs: noDesktopStdout ? hookNotificationContext?.durationMs : isZcodeHook ? zcodeTiming?.durationMs : durationMs,
+        cwd: hookNotificationContext?.cwd || effectiveCwd,
+        force: !isZcodeHook && !noDesktopStdout && Boolean(flags.force),
         fromHook,
         outputContent: hookNotificationContext?.outputContent,
         summaryContext: hookNotificationContext?.summaryContext,
@@ -466,13 +486,15 @@ async function runCli(argv) {
       printResult(result);
       return { ok: true, mode: 'notify', result };
     } finally {
-      if (isCodexHook || isDeepseekHook) {
+      if (noDesktopStdout) {
         if (desktopStdout == null) delete process.env.AI_CLI_COMPLETE_NOTIFY_DESKTOP_STDOUT;
         else process.env.AI_CLI_COMPLETE_NOTIFY_DESKTOP_STDOUT = desktopStdout;
       }
       if (silentStdoutHook) {
         console.log = originalLog;
-        if (isGeminiHook || isCodexHook || isDeepseekHook) {
+        if (isAntigravityHook && flags['antigravity-event'] === 'stop') {
+          originalLog('{"decision":"allow"}');
+        } else if (isGeminiHook || isCodexHook || isDeepseekHook || isAntigravityHook) {
           originalLog('{}');
         }
       }

@@ -284,6 +284,18 @@ input[type="checkbox"]:checked {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
+.nav-item.nav-guide {
+  justify-content: space-between;
+  border-color: var(--border-strong);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.nav-item.nav-guide:hover,
+.nav-item.nav-guide.active {
+  border-color: var(--accent);
+}
+
 .nav-marker {
   width: 26px;
   font-size: 10px;
@@ -347,6 +359,31 @@ input[type="checkbox"]:checked {
   font-size: 12px;
   line-height: 1.6;
   color: var(--muted);
+}
+
+.quick-start-layout {
+  display: grid;
+  min-height: 100%;
+  place-items: center;
+}
+
+.quick-start-panel {
+  width: 100%;
+  max-width: 612px;
+  margin: 0;
+  padding: clamp(20px, 3vw, 32px);
+  border-color: var(--border-strong);
+  background: linear-gradient(160deg, var(--accent-soft), transparent 56%), var(--surface);
+}
+
+.quick-start-title {
+  margin-top: 0;
+  font-size: 32px;
+  line-height: 1.16;
+}
+
+.quick-start-panel .panel-subtitle {
+  font-size: 13px;
 }
 
 .surface-card {
@@ -571,6 +608,9 @@ input[type="number"]::-webkit-outer-spin-button {
 :root[data-theme="light"] .surface-card,
 :root[data-theme="light"] .surface-card-soft,
 :root[data-theme="light"] .loading-card { background: var(--surface); }
+:root[data-theme="light"] .quick-start-panel {
+  background: linear-gradient(160deg, var(--accent-soft), transparent 56%), var(--surface-strong);
+}
 :root[data-theme="light"] .meta-pair,
 :root[data-theme="light"] .soft-pre,
 :root[data-theme="light"] .status-pill { background: var(--surface-ink); }

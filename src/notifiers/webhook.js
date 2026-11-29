@@ -10,6 +10,8 @@ const WEBHOOK_MESSAGE_MARKER = 'AI提醒';
 
 // Logo key map for light and dark themes.
 const LOGO_MAP = {
+  'antigravity': { light: 'img_v3_0217s_1904488d-ea92-4aaa-8f4e-73569b94608g' },
+  'grok cli': { light: 'img_v3_0217s_97a55dc7-ffa2-4100-b10a-361204d8dddg' },
   'deepseek harness': {
     light: 'img_v3_0217k_08a616d9-b683-41cf-ab9e-1ba8ac77de1g',
     dark: 'img_v3_0217k_08a616d9-b683-41cf-ab9e-1ba8ac77de1g'
@@ -43,6 +45,11 @@ const LOGO_MAP = {
     dark: 'img_v3_02u8_273239e1-26d9-4a32-b27a-b54fc1807c5g'
   }
 };
+
+const FEISHU_LOGO_ENV = new Map([
+  ['antigravity', 'FEISHU_ANTIGRAVITY_LOGO_KEY'],
+  ['grok cli', 'FEISHU_GROK_LOGO_KEY'],
+]);
 
 // Cache the detected system theme to avoid frequent registry queries.
 let cachedTheme = null;
@@ -203,7 +210,9 @@ const SOURCE_WEBHOOK_ENV_NAMES = Object.freeze({
   gemini: 'GEMINI_WEBHOOK_URLS',
   opencode: 'OPENCODE_WEBHOOK_URLS',
   zcode: 'ZCODE_WEBHOOK_URLS',
-  deepseek: 'DEEPSEEK_WEBHOOK_URLS'
+  deepseek: 'DEEPSEEK_WEBHOOK_URLS',
+  grok: 'GROK_WEBHOOK_URLS',
+  antigravity: 'ANTIGRAVITY_WEBHOOK_URLS'
 });
 
 function readConfigUrls(value) {
@@ -347,21 +356,18 @@ async function buildFeishuCard({ projectName, timestamp, durationText, sourceLab
   const hasTaskInfoPlaceholder = JSON.stringify(template).includes('${TASK_INFO}');
   const trimmedOutput = String(outputContent || '').trim();
   const taskText = stripLeadingWebhookMarker(taskInfo);
-  const shouldInjectTaskInfo = Boolean(taskText) && !hasTaskInfoPlaceholder;
+  const sourceKey = sourceLabel.toLowerCase();
+  const logoEnv = FEISHU_LOGO_ENV.get(sourceKey);
+  const isCompletionLabel = Boolean(logoEnv) && !summaryUsed && taskText === `${sourceLabel} 完成`;
+  const shouldInjectTaskInfo = Boolean(taskText) && !hasTaskInfoPlaceholder && !isCompletionLabel;
 
   // Detect the current system theme and choose the matching logo.
   const theme = await detectSystemTheme();
-  const sourceKey = sourceLabel.toLowerCase();
-
-  // Resolve logo by source and theme.
-  let logoKey;
-  if (LOGO_MAP[sourceKey]) {
-    logoKey = LOGO_MAP[sourceKey][theme] || LOGO_MAP[sourceKey]['light'];
-  } else {
-    logoKey = LOGO_MAP['claude'][theme];
-  }
-
-  console.log(`[webhook] 使用主题: ${theme}, logo: ${logoKey.substring(0, 30)}...`);
+  const builtInLogo = LOGO_MAP[sourceKey] || LOGO_MAP.claude;
+  const configuredLogo = logoEnv ? (process.env[logoEnv] || '').trim() : '';
+  const logoKey = /^img_[\w-]+$/.test(configuredLogo)
+    ? configuredLogo
+    : builtInLogo[theme] || builtInLogo.light;
 
   // Deep-clone the template before replacing variables.
   const card = JSON.parse(JSON.stringify(template));
@@ -393,10 +399,10 @@ async function buildFeishuCard({ projectName, timestamp, durationText, sourceLab
 
   const cardWithVars = replaceVariables(card);
 
-  if (taskText && cardWithVars.body && Array.isArray(cardWithVars.body.elements) && shouldInjectTaskInfo && !trimmedOutput) {
+  if (cardWithVars.body && Array.isArray(cardWithVars.body.elements) && shouldInjectTaskInfo && !trimmedOutput) {
     cardWithVars.body.elements.push({
       tag: 'markdown',
-      content: `**${summaryUsed ? 'AI提醒 AI摘要' : 'AI提醒 原文'}**\n\n${taskText}`,
+      content: `**${summaryUsed ? 'AI提醒 AI摘要' : logoEnv ? 'AI提醒' : 'AI提醒 原文'}**\n\n${taskText}`,
       text_align: 'left',
       text_size: 'normal_v2',
       margin: '8px 0 0 0'
@@ -466,9 +472,10 @@ async function buildFeishuCard({ projectName, timestamp, durationText, sourceLab
   if (!JSON.stringify(cardWithVars).includes(WEBHOOK_MESSAGE_MARKER)
     && cardWithVars.body
     && Array.isArray(cardWithVars.body.elements)) {
+    const missingAntigravityReply = sourceKey === 'antigravity' && isCompletionLabel && !trimmedOutput;
     cardWithVars.body.elements.push({
       tag: 'markdown',
-      content: `**${WEBHOOK_MESSAGE_MARKER}**`,
+      content: `**${WEBHOOK_MESSAGE_MARKER}**${missingAntigravityReply ? '\n\n未能读取本轮回复正文，请在 Antigravity 中查看。' : ''}`,
       text_align: 'left',
       text_size: 'normal_v2',
       margin: '8px 0 0 0'

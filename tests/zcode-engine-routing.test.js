@@ -300,7 +300,7 @@ test('hook-invoked zcode notifications write nothing to stdout and dedupe across
 
 test('zcode is absent from the watch all-source set', () => {
   const watchSource = fs.readFileSync(path.join(projectRoot, 'src', 'watch.js'), 'utf8');
-  assert.match(watchSource, /includes\('all'\)\) return \['claude', 'codex', 'gemini'\]/);
+  assert.match(watchSource, /includes\('all'\)\) return \['claude', 'codex', 'gemini', 'orca'\]/);
 });
 
 test('zcode CLI skips invalid and non-Stop hook payloads before notification delivery', (t) => {

@@ -101,6 +101,8 @@ function getAntigravityHookNotificationContext(event, payload, defaultTaskInfo) 
   const task = String(defaultTaskInfo || '').trim();
   return {
     taskInfo: task && task !== '任务已完成' ? task : 'Antigravity 完成',
+    orcaInternal: require('./orca-watch').isOrcaAntigravityChild(conversationId, turn.startedAt),
+    nativeStartedAt: turn.startedAt,
     durationMs: Math.max(0, now - turn.startedAt),
     cwd,
     outputContent: output,

@@ -3,7 +3,7 @@ const os = require('os');
 const path = require('path');
 
 const { sendNotifications } = require('./engine');
-const { buildCodexCompletionDedupeKey } = require('./codex-hook');
+const { buildCodexCompletionDedupeKey, observeOrcaTurn } = require('./codex-hook');
 const { buildGeminiCompletionDedupeKey, getClaudeSessionOrigin, looksLikeClaudeFailure } = require('./hook-context');
 
 function parseTimestamp(value) {
@@ -155,7 +155,8 @@ function createConfirmDetectorDynamic(confirmAlertOrGetter) {
   }
 
   const wrapper = (text) => refresh()(text);
-  wrapper.isEnabled = () => {
+  wrapper.isEnabled = (isOrca) => {
+    if (isOrca) return getter()?.orcaInput !== false;
     refresh();
     return Boolean(lastEnabled);
   };
@@ -699,7 +700,7 @@ async function maybeNotifyConfirm({
   dedupeKey = ''
 }) {
   if (typeof confirmDetector !== 'function') return false;
-  const enabled = typeof confirmDetector.isEnabled === 'function' ? confirmDetector.isEnabled() : true;
+  const enabled = typeof confirmDetector.isEnabled === 'function' ? confirmDetector.isEnabled(state?.orca?.isOrca) : true;
   if (!enabled) return false;
   if (state && state.confirmNotifiedForTurn && !allowMultiplePerTurn) return false;
 
@@ -720,6 +721,7 @@ async function maybeNotifyConfirm({
   const result = await sendNotifications({
     source,
     taskInfo,
+    nativeSessionId: state?.sessionId,
     durationMs: null,
     cwd,
     force: true,
@@ -788,6 +790,7 @@ function startClaudeWatch({ intervalMs, quietPeriodMs, log, claudeQuietMs, confi
     const failureSummary = looksLikeClaudeFailure(assistantOutput);
     const result = await sendNotifications({
       source: 'claude',
+      nativeSessionId: path.basename(state.currentFile, '.jsonl'),
       taskInfo: failureSummary ? `Claude 失败: ${failureSummary}` : 'Claude 完成',
       durationMs,
       cwd,
@@ -1125,7 +1128,7 @@ function startCodexWatchSessions({ intervalMs, log, confirmDetector, failureCont
   function extractRequestUserInputText(payload) {
     if (!payload || typeof payload !== 'object') return '需要你确认下一步？';
 
-    const rawArgs = payload.arguments != null ? payload.arguments : (payload.function && payload.function.arguments);
+    const rawArgs = payload.arguments ?? payload.function?.arguments ?? payload.input;
     let args = null;
     if (rawArgs && typeof rawArgs === 'object') {
       args = rawArgs;
@@ -1201,10 +1204,24 @@ function startCodexWatchSessions({ intervalMs, log, confirmDetector, failureCont
 
   async function sendCodexSessionCompletion(candidate) {
     if (!candidate || !candidate.notification) return false;
+    const content = String(candidate.notification.outputContent || '').trim();
+    if (!content) {
+      logger('[watch][codex] skipped completion (empty final reply)');
+      return false;
+    }
+    if (candidate.state.orca.background) {
+      logger('[watch][codex] skipped completion (Orca background run)');
+      return false;
+    }
 
+    const nativeTurnId = candidate.turnId || candidate.state.currentTurnId;
     const result = await sendNotifications({
       ...candidate.notification,
-      dedupeKey: buildCodexCompletionDedupeKey(candidate.state?.sessionId, candidate.turnId || candidate.state?.currentTurnId) || undefined,
+      nativeSessionId: candidate.state.sessionId,
+      nativeTurnId,
+      isOrca: candidate.state.orca.isOrca === true,
+      orcaInternal: candidate.state.orca.internal === true,
+      dedupeKey: buildCodexCompletionDedupeKey(candidate.state.sessionId, nativeTurnId) || undefined,
     });
     const delivered = notificationDelivered(result);
     if (candidate.state && delivered) {
@@ -1212,7 +1229,8 @@ function startCodexWatchSessions({ intervalMs, log, confirmDetector, failureCont
       if (candidate.turnId) candidate.state.lastNotifiedTurnId = candidate.turnId;
       candidate.state.confirmNotifiedForTurn = true;
     }
-    logger(`[watch][codex] ${summarizeResult(result)} (${candidate.logReason || 'task_complete'})`);
+    const route = result?.notifyKind ? `[orca] ${result.notifyKind}` : '[codex]';
+    logger(`[watch]${route} ${summarizeResult(result)} (${candidate.logReason || 'task_complete'})`);
     return delivered;
   }
 
@@ -1245,6 +1263,7 @@ function startCodexWatchSessions({ intervalMs, log, confirmDetector, failureCont
       lastNotifiedAssistantAt: null,
       lastTaskStartedAt: null,
       currentTurnId: null,
+      orca: {},
       sessionMetaSeen: false,
       sessionId: null,
       // Fork history may be copied with fresh timestamps, so it stays muted until a new user turn begins.
@@ -1529,6 +1548,7 @@ function startCodexWatchSessions({ intervalMs, log, confirmDetector, failureCont
 
       if (obj.type === 'session_meta' && obj.payload && typeof obj.payload === 'object') {
         const meta = obj.payload;
+        observeOrcaTurn(state.orca, obj);
         const isFirstSessionMeta = !state.sessionMetaSeen;
         if (isFirstSessionMeta) {
           state.sessionMetaSeen = true;
@@ -1580,6 +1600,7 @@ function startCodexWatchSessions({ intervalMs, log, confirmDetector, failureCont
       }
 
       if (obj.type === 'turn_context') {
+        observeOrcaTurn(state.orca, obj);
         if (obj.payload && typeof obj.payload.cwd === 'string') {
           state.lastCwd = obj.payload.cwd;
           syncFailureContext({ cwd: obj.payload.cwd });
@@ -1608,6 +1629,7 @@ function startCodexWatchSessions({ intervalMs, log, confirmDetector, failureCont
         if (!seed) {
           await flushPendingCompletion('before_user_message', { allowWithoutToken: true });
         }
+        observeOrcaTurn(state.orca, obj);
         clearPendingCompletion();
         state.lastTaskStartedAt = null;
         state.lastUserAt = ts;
@@ -1670,7 +1692,7 @@ function startCodexWatchSessions({ intervalMs, log, confirmDetector, failureCont
           return;
         }
 
-        const confirmEnabled = typeof confirmDetector?.isEnabled === 'function' ? confirmDetector.isEnabled() : true;
+        const confirmEnabled = typeof confirmDetector?.isEnabled === 'function' ? confirmDetector.isEnabled(state?.orca?.isOrca) : true;
         if (!confirmEnabled) {
           if (!state.interactionLoggedForTurn) {
             state.interactionLoggedForTurn = true;
@@ -1770,6 +1792,7 @@ function startCodexWatchSessions({ intervalMs, log, confirmDetector, failureCont
           if (!seed) {
             await flushPendingCompletion('before_task_started', { allowWithoutToken: true });
           }
+          observeOrcaTurn(state.orca, obj);
           if (obj.payload && typeof obj.payload.turn_id === 'string') {
             state.currentTurnId = obj.payload.turn_id;
           }
@@ -1822,7 +1845,7 @@ function startCodexWatchSessions({ intervalMs, log, confirmDetector, failureCont
             && state.lastAssistantAt != null
             && state.lastAssistantAt <= state.lastInteractionResolvedAt;
 
-          const confirmEnabled = typeof confirmDetector?.isEnabled === 'function' ? confirmDetector.isEnabled() : true;
+          const confirmEnabled = typeof confirmDetector?.isEnabled === 'function' ? confirmDetector.isEnabled(state?.orca?.isOrca) : true;
 
           if (state.interactionRequiredForTurn) {
             let sentInThisTaskComplete = false;
@@ -1917,6 +1940,7 @@ function startCodexWatchSessions({ intervalMs, log, confirmDetector, failureCont
           if (!seed) {
             await flushPendingCompletion('before_user_event', { allowWithoutToken: true });
           }
+          observeOrcaTurn(state.orca, obj);
           clearPendingCompletion();
           state.lastTaskStartedAt = null;
           state.lastUserAt = ts;
@@ -2029,6 +2053,25 @@ function startCodexWatchSessions({ intervalMs, log, confirmDetector, failureCont
         if (!line) continue;
         const obj = safeJsonParse(line);
         if (obj) objects.push(obj);
+      }
+
+      // A long tool output can push the Orca dispatch outside the normal seed window.
+      if (state.orca.isOrca && start > 0 && !objects.some(isForkUserObject)) {
+        let end = start;
+        let partial = seedText.split('\n', 1)[0];
+        while (end > 0) {
+          const offset = Math.max(0, end - follower.seedBytes);
+          const older = (readFileSliceUtf8(filePath, offset, end - offset) + partial).split('\n');
+          partial = offset ? older.shift() : '';
+          const boundary = older.reverse().map(safeJsonParse).find(record => record && (
+            isForkUserObject(record) || record.payload?.type === 'task_started'
+          ));
+          if (boundary) {
+            observeOrcaTurn(state.orca, boundary);
+            break;
+          }
+          end = offset;
+        }
       }
 
       // Pass 1: update state without sending notifications.
@@ -2489,6 +2532,7 @@ function startGeminiWatch({ intervalMs, quietPeriodMs, log, confirmDetector }) {
     const geminiOutput = state.lastGeminiContent || state.lastGeminiText;
     const result = await sendNotifications({
       source: 'gemini',
+      nativeSessionId: state.sessionId,
       taskInfo: 'Gemini 完成',
       durationMs,
       cwd: process.cwd(),
@@ -2578,6 +2622,7 @@ function startGeminiWatch({ intervalMs, quietPeriodMs, log, confirmDetector }) {
       if (latest.path !== state.currentFile) {
         try {
           const parsed = JSON.parse(fs.readFileSync(latest.path, 'utf8').replace(/^\uFEFF/, ''));
+          state.sessionId = parsed?.sessionId;
           switchFile(latest.path, stat.mtimeMs, parsed && parsed.messages);
         } catch (_error) {
           return;
@@ -2690,13 +2735,13 @@ function startGeminiWatch({ intervalMs, quietPeriodMs, log, confirmDetector }) {
 }
 
 function normalizeSources(input) {
-  if (!input) return ['claude', 'codex', 'gemini'];
+  if (!input) return ['claude', 'codex', 'gemini', 'orca'];
   const raw = Array.isArray(input) ? input.join(',') : String(input);
   const parts = raw
     .split(',')
     .map((p) => p.trim().toLowerCase())
     .filter(Boolean);
-  if (parts.includes('all')) return ['claude', 'codex', 'gemini'];
+  if (parts.includes('all')) return ['claude', 'codex', 'gemini', 'orca'];
   return [...new Set(parts)];
 }
 
@@ -2705,6 +2750,9 @@ function startWatch({ sources, intervalMs, geminiQuietMs, claudeQuietMs, claudeO
   const stops = [];
   const confirmDetector = createConfirmDetectorDynamic(confirmAlert || {});
 
+  if (normalizedSources.includes('orca')) {
+    stops.push(require('./orca-watch').startOrcaWatch(sendNotifications, log || (() => {})));
+  }
   if (normalizedSources.includes('claude')) {
     stops.push(startClaudeWatch({
       intervalMs,

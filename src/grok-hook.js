@@ -50,6 +50,7 @@ function getGrokHookNotificationContext(payload, defaultTaskInfo) {
     summaryContext: output ? { assistantMessage: output } : undefined,
     skipSummary: !output,
     dedupeKey: `grok-complete:${turnKey}`,
+    nativeStartedAt: timing?.turnKey === turnKey ? timing.startedAt : undefined,
     durationMs,
   };
 }

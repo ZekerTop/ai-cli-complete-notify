@@ -29,9 +29,12 @@ export default function WatchPanel({ config, onUpdate, watch }: Props) {
   const logRef = useRef<HTMLPreElement>(null);
   const [openingLog, setOpeningLog] = useState(false);
   const [checkingHooks, setCheckingHooks] = useState(false);
+  const [retentionDraft, setRetentionDraft] = useState(String(config.ui.watchLogRetentionDays));
   const checkboxClass = 'check-toggle mt-0.5';
   const watchSources = 'all';
-  const isEn = (config.ui.language || 'zh-CN').toLowerCase().startsWith('en');
+  useEffect(() => {
+    setRetentionDraft(String(config.ui.watchLogRetentionDays));
+  }, [config.ui.watchLogRetentionDays]);
   const sourceItems = [
     { label: 'Claude', active: true },
     { label: 'Codex', active: true },
@@ -65,21 +68,12 @@ export default function WatchPanel({ config, onUpdate, watch }: Props) {
 
       if (uninstalled.length === 0) return true;
 
-      const lang = config.ui.language || 'zh-CN';
-      const isEn = lang.toLowerCase().startsWith('en');
-
-      const title = isEn ? 'Hooks Not Configured' : 'Hooks 未配置';
-      const messageText = isEn
-        ? `${uninstalled.join(', ')} hooks are not installed.\n\nWatch mode may send inaccurate notifications (e.g., before task completion).\n\nRecommended: Install hooks for precise, event-driven notifications.\n\nContinue anyway?`
-        : `${uninstalled.join('、')} 的 hooks 尚未安装。\n\nWatch 模式可能发送不准确的通知（例如任务未完成就提醒）。\n\n建议：安装 hooks 以获得精确的事件驱动通知。\n\n仍要继续吗？`;
-
-      const confirmed = await ask(messageText, {
-        title,
+      const confirmed = await ask(t('watch.missingHooksMessage', { tools: uninstalled.join(', ') }), {
+        title: t('watch.missingHooksTitle'),
         kind: 'warning',
-        okLabel: isEn ? 'Continue' : '继续',
-        cancelLabel: isEn ? 'Cancel' : '取消',
+        okLabel: t('btn.continue'),
+        cancelLabel: t('close.cancel'),
       });
-
       return confirmed;
     } catch {
       return true; // Continue if check fails
@@ -194,13 +188,18 @@ export default function WatchPanel({ config, onUpdate, watch }: Props) {
                 type="number"
                 min={1}
                 step={1}
-                value={config.ui.watchLogRetentionDays}
-                onChange={(e) =>
-                  onUpdate((c) => ({
-                    ...c,
-                    ui: { ...c.ui, watchLogRetentionDays: Number(e.target.value) || 7 },
-                  }))
-                }
+                value={retentionDraft}
+                onChange={(e) => setRetentionDraft(e.target.value.replace(/[^0-9]/g, ''))}
+                onBlur={() => {
+                  const days = Math.max(1, Math.min(3650, Number(retentionDraft) || 3));
+                  setRetentionDraft(String(days));
+                  onUpdate((c) => ({ ...c, ui: { ...c.ui, watchLogRetentionDays: days } }));
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.currentTarget.blur();
+                }}
+                inputMode="numeric"
+                aria-label={t('watch.logRetention')}
                 className="w-24 px-2 py-1.5 rounded-xl border border-white/[0.16] bg-[rgba(6,10,24,0.55)] text-[var(--text)] outline-none text-sm"
               />
             </div>
@@ -233,7 +232,7 @@ export default function WatchPanel({ config, onUpdate, watch }: Props) {
               disabled={watch.running || checkingHooks}
               className="px-3 py-2 rounded-xl border border-white/[0.14] bg-gradient-to-br from-accent to-accent2 text-white text-sm cursor-pointer disabled:opacity-50"
             >
-              {checkingHooks ? (isEn ? 'Checking...' : '检查中...') : t('btn.watchStart')}
+              {checkingHooks ? t('aboutProject.update.checkingAction') : t('btn.watchStart')}
             </button>
             <button
               onClick={() => watch.stop()}

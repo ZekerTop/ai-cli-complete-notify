@@ -2,9 +2,9 @@
 
 <img width="128" src="https://github.com/ZekerTop/ai-cli-complete-notify/blob/main/desktop/assets/tray.png?raw=true">
 
-# AI CLI Complete Notify (v2.20.0)
+# AI CLI Complete Notify (v2.21.0 · 開発中)
 
-![Version](https://img.shields.io/badge/version-2.20.0-blue.svg)
+![Version](https://img.shields.io/badge/version-2.21.0-blue.svg)
 ![License](https://img.shields.io/badge/license-ISC-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20WSL-lightgrey.svg)
 [![macOS DMG をダウンロード](https://img.shields.io/github/v/release/ZekerTop/ai-cli-complete-notify?label=macOS%20DMG&logo=apple)](https://github.com/ZekerTop/ai-cli-complete-notify/releases/latest)
@@ -22,10 +22,10 @@
 <table>
   <tr>
     <td align="center" width="180">
-      <a href="https://ai-chongzhi.com/"><img src="https://ai-chongzhi.com/img/icon.svg" alt="ai-chongzhi" width="100" /></a><br />
-      <a href="https://ai-chongzhi.com/"><strong>ai-chongzhi</strong></a>
+      <a href="https://yesainow.com/"><img src="https://yesainow.com/img/icon.svg" alt="yes!ai now" width="100" /></a><br />
+      <a href="https://yesainow.com/"><strong>yes!ai now</strong></a>
     </td>
-    <td><a href="https://ai-chongzhi.com/"><strong>ai-chongzhi</strong></a> は、ご自身のアカウント向けに ChatGPT Plus / Pro のチャージサービスを提供し、WeChat Pay と Alipay による決済、セルフサービスでの注文、注文状況の確認に対応しています。Claude、Grok、Google Gemini、Muse などの AI サービスも取り扱っています。本オープンソースプロジェクトへのご支援に感謝します。</td>
+    <td><a href="https://yesainow.com/"><strong>yes!ai now</strong></a> は、ご自身のアカウント向けに ChatGPT Plus / Pro のチャージサービスを提供し、WeChat Pay と Alipay による決済、セルフサービスでの注文、注文状況の確認に対応しています。Claude、Grok、Google Gemini、Muse などの AI サービスも取り扱っています。本オープンソースプロジェクトへのご支援に感謝します。</td>
   </tr>
 </table>
 
@@ -140,7 +140,8 @@ npm run dist:mac:dmg
 
 - **トップバー**: 言語切り替え、Watch トグル、ウィンドウ操作。
 - **チャネル設定**: Webhook、Telegram、Email、デスクトップ通知、サウンドを設定。
-- **ソース設定**: Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness / Grok CLI / Antigravity ごとの有効化と所要時間しきい値を設定。
+- **ソース設定**: 9 つのツールをグリッドに表示します。スイッチで有効・無効を切り替え、カードを選ぶと右側で所要時間のしきい値、通知チャネル、ツール固有の設定を変更できます。
+- **Orca（macOS・Windows）**: 監視と Orca ソースを有効にすると、メインタスクの完了、返信・承認の待機、タスクの失敗を通知できます。ワーカーの完了通知は既定でオフです。単独で実行するツールには、各ツールの Hook、プラグイン、Watch の設定が適用されます。
 - **Integrations** のページ上部で現在の通知モードを確認できます。**Advanced settings** を開くとモードを変更できます。カードには各ツールの設定状態と主な操作が表示されます。イベントや設定ファイルのパスは各カードの **Configuration details** で確認できます。詳細とページ下部の **Command and configuration preview** は、初期表示では折りたたまれています。
 - **監視設定**: ポーリング間隔とデバウンス時間を設定。
 - **確認通知（デフォルト OFF）**: Codex が選択 / 送信を必要とする対話プロンプトを表示した場合のみ通知します。
@@ -151,7 +152,7 @@ npm run dist:mac:dmg
 
 [通知ホーム画面を見る](docs/images/channels-v2.19.0.png)
 
-![Claude や DeepSeek Harness などのソースごとの通知設定](docs/images/sources-v2.19.0.png)
+![9 つのツールの切り替えスイッチと有効な通知チャネルを表示したソース設定画面](docs/images/sources-v2.21.0.png)
 
 ![ポーリング間隔、ログの保存期間、監視ログが表示された Watch 画面](docs/images/交互式监听.png)
 
@@ -439,6 +440,19 @@ macOS の注意:
 
 > `v2.x` は現在の Tauri ベースのデスクトップラインで、`v1.x` は旧 Electron ラインです。過去の完全な履歴は [English](README.md) または [简体中文](README_zh.md) を参照してください。
 
+
+### 2.21.0
+
+- macOS 版と Windows 版に独立した通知元として Orca を追加しました。「ソース → Orca」で完了通知の対象を選び、メインタスクの失敗や返信・承認の依頼に対する通知を個別に切り替えられます。通知を受け取るには監視を有効にしてください。
+- Orca では、Antigravity から呼び出された Grok CLI など、サブタスクと判別できた作業の完了や失敗を既定で通知しません。返信や選択、承認が必要な場合は引き続き通知できます。単独で実行するツールには各ツールの設定が適用されます。
+- Orca 内部の進捗報告や完了報告で余分な完了通知が届く問題を修正しました。候補の自動生成やメモリ整理などのバックグラウンド処理でも完了通知を送りません。
+- Orca のセッションが早く閉じた場合、直近 1 分間のローカル記録を確認し、メインタスクの通知漏れを補います。
+- Orca の監視と Grok CLI や Antigravity のネイティブ Hook から通知が重複して届く問題を修正しました。Codex と同様、同じセッションの同じターンと判別できた場合は一度だけ通知します。連続するターンの返信内容が同じでも、ターンごとに通知します。
+- 「ソース」画面に 9 つのツールをグリッド表示し、各カードにアイコン、スイッチ、有効な通知チャネルをまとめました。カードを選ぶと右側に設定パネルが開きます。他の画面のスイッチも同じサイズにそろえました。
+- サイドバーの言語メニューに繁体字中国語、日本語、韓国語を追加しました。簡体字中国語、英語と合わせて 5 言語に対応します。
+- 監視ログの保存日数を消してから入力し直せるようになりました。Enter キーを押すか入力欄からフォーカスを移すと保存され、空欄なら既定の 3 日に戻ります。アップグレード時は設定済みの日数を維持します。
+- Codex の最終回答がないときに空の完了通知を送らないようにしました。Codex または Orca の返信が `NO_REPLY` のみの場合も完了通知を省略します。AI 要約をオフにすると、通知カードに無効である旨を表示しません。
+- Feishu の既定のカードで、Orca の完了、返信待ち、失敗を区別できるようにしました。表の数が上限を超えてカードが拒否された場合は、該当する Webhook にのみリッチテキスト形式で 1 回再送します。
 
 ### 2.20.0
 

@@ -216,5 +216,62 @@ test('Antigravity forwards normal idle completions and optional replies with ded
     }
   });
 
+  await t.test('Orca nested Antigravity Stop respects child ownership, decisions and independent sessions',
+    { skip: !['darwin', 'win32'].includes(process.platform) || !process.getBuiltinModule?.('node:sqlite') }, async () => {
+      const root = path.join(dir, process.platform === 'win32' ? 'Roaming/Orca' : 'Library/Application Support/Orca');
+      if (process.platform === 'win32') {
+        env.APPDATA = path.dirname(root);
+        env.LOCALAPPDATA = path.join(dir, 'Local');
+        for (const name of ['Orca.exe', 'resources/bin/orca.exe', 'resources/app.asar.unpacked/out/cli/index.js']) {
+          const file = path.join(env.LOCALAPPDATA, 'Programs/Orca', name);
+          fs.mkdirSync(path.dirname(file), { recursive: true });
+          fs.writeFileSync(file, '');
+        }
+      }
+      fs.mkdirSync(root, { recursive: true });
+      const { DatabaseSync } = require('node:sqlite');
+      const db = new DatabaseSync(path.join(root, 'agent-session-domain.db'));
+      db.exec(`CREATE TABLE agent_session_records(session_id TEXT, adopted_native_id TEXT, record_json TEXT);
+        CREATE TABLE journal_item_subagent_names(session_id TEXT, epoch TEXT, item_id TEXT, subagent_id TEXT, hidden INTEGER);
+        CREATE TABLE journal_items(session_id TEXT, epoch TEXT, item_id TEXT, subagent_row INTEGER, hidden INTEGER, payload_json TEXT)`);
+      const current = Date.now();
+      for (const id of ['child', 'decision', 'standalone-old', 'foreign', 'remote', 'hidden', 'parent']) {
+        const parent = { provider: id === 'foreign' ? 'codex' : 'antigravity',
+          location: { executionHostId: id === 'remote' ? 'remote' : 'local' } };
+        db.prepare('INSERT INTO agent_session_records VALUES (?,?,?)').run(id, id === 'parent' ? id : 'native-' + id, JSON.stringify(parent));
+        db.prepare("INSERT INTO journal_item_subagent_names VALUES (?,'epoch','item',?,0)").run(id, id);
+        db.prepare("INSERT INTO journal_items VALUES (?,'epoch','item',1,?,?)").run(id, Number(id === 'hidden'),
+          JSON.stringify({ observedAt: id === 'standalone-old' ? current - 86400000 : current }));
+      }
+      db.close();
+      const cfg = JSON.parse(fs.readFileSync(settings));
+      cfg.sources.orca = { enabled: true, orcaMainOnly: true, orcaInput: true,
+        webhookUrls: [base + '/orca'], channels: { webhook: true } };
+      cfg.summary.enabled = false;
+      fs.writeFileSync(settings, JSON.stringify(cfg));
+      const count = notifications.length;
+      const begin = conversationId => run('start', { conversationId, invocationNum: 0 });
+      const finish = (conversationId, finalModelOutput) => run('stop', { ...stop, conversationId, lastUserInput: '', finalModelOutput });
+      await begin('child');
+      assert.match(await finish('child'), /Orca internal turn/);
+      assert.match(await finish('child', 'worker finished'), /Orca internal turn/);
+      assert.equal(notifications.length, count);
+      await begin('decision');
+      await Promise.all([finish('decision', '请授权后继续'), finish('decision', '请授权后继续')]);
+      assert.equal(notifications.length, count + 1);
+      assert.equal(notifications.at(-1).url, '/orca');
+      assert.match(JSON.stringify(notifications.at(-1).body), /请授权后继续/);
+      for (const id of ['standalone', 'standalone-old', 'foreign', 'remote', 'hidden', 'parent']) {
+        await begin(id);
+        assert.match(await finish(id, id === 'standalone' ? undefined : '正常正文'), /OK webhook/);
+        assert.equal(notifications.at(-1).url, '/antigravity');
+      }
+      assert.equal(notifications.length, count + 7);
+      cfg.sources.orca.orcaMainOnly = false;
+      fs.writeFileSync(settings, JSON.stringify(cfg));
+      assert.match(await finish('child', 'worker finished'), /OK webhook/);
+      assert.equal(notifications.at(-1).url, '/orca');
+    });
+
   assert.equal(fs.readFileSync(state, 'utf8'), oldState);
 });

@@ -16,7 +16,7 @@ async function waitFor(predicate) {
   assert.ok(predicate(), 'watch did not process the expected records');
 }
 
-async function startIsolatedWatch(t) {
+async function startIsolatedWatch(t, confirmAlert = { enabled: true }) {
   const target = path.join(__dirname, '..', 'src-tauri', 'target');
   fs.mkdirSync(target, { recursive: true });
   const tempHome = fs.mkdtempSync(path.join(target, 'codex-async-lifecycle-'));
@@ -70,7 +70,7 @@ async function startIsolatedWatch(t) {
   stop = startWatch({
     sources: ['codex'],
     intervalMs: 50,
-    confirmAlert: { enabled: true },
+    confirmAlert,
     log: (line) => logs.push(line),
   });
   await sleep(650);
@@ -166,3 +166,39 @@ test('codex synchronous answers do not resolve another pending asynchronous ques
     || notifications.some((entry) => !entry.notifyKind));
   assert.deepEqual(notifications.map((entry) => entry.notifyKind || 'complete'), ['confirm', 'confirm']);
 });
+
+test('Orca Watch distinguishes worker, agent mail and the next direct request', async (t) => {
+  const { append, notifications, logs } = await startIsolatedWatch(t);
+  append([{ type: 'session_meta', payload: { id: 'orca', originator: 'orca_desktop' } }]);
+  for (const [turn_id, message] of [
+    ['worker', "You are working inside Orca, a multi-agent IDE. You are a dispatched worker.\nYour coordinator's Orca session ID is: main\nYour task ID is: work"],
+    ['status', '──── From: worker (status) ────\n[Agent mail. Status never wakes: ...]'],
+    ['background', 'Tidy-up: tidy your memory using your chats since your last tidy-up. Orca started this background run.'],
+    ['main', '完成后告诉我'],
+  ]) {
+    append([
+      { type: 'event_msg', payload: { type: 'task_started', turn_id } },
+      { type: 'event_msg', payload: { type: 'user_message', message } },
+      { type: 'event_msg', payload: { type: 'task_complete', turn_id, last_agent_message: '已完成' } },
+    ]);
+  }
+  await waitFor(() => notifications.length === 3);
+  assert.ok(logs.some(line => line.includes('Orca background run')));
+  assert.deepEqual(notifications.map(n => n.orcaInternal), [true, true, false]);
+});
+
+for (const orcaInput of [undefined, false]) {
+  test(`Orca worker input is independent of completion filtering and global confirms (${orcaInput})`, async t => {
+    const { append, notifications, logs } = await startIsolatedWatch(t, { enabled: false, orcaInput });
+    append([
+      { type: 'session_meta', payload: { id: 'orca', originator: 'orca_desktop' } },
+      { type: 'event_msg', payload: { type: 'task_started', turn_id: 'w' } },
+      { type: 'event_msg', payload: { type: 'user_message', message: '──── From: worker (status) ────\n[Agent mail. Status]' } },
+      { type: 'response_item', payload: { type: 'tool_use', name: 'request_user_input', call_id: 'q', input: { questions: [{ title: '选哪个', options: ['A', 'B'] }] } } },
+      { type: 'event_msg', payload: { type: 'task_complete', turn_id: 'w' } },
+    ]);
+    await waitFor(() => logs.some(line => line.includes('task_complete: interaction required')));
+    assert.deepEqual(notifications.map(n => n.notifyKind), orcaInput === false ? [] : ['confirm']);
+    if (orcaInput !== false) assert.match(notifications[0].summaryContext.assistantMessage, /选哪个.*A \/ B/s);
+  });
+}

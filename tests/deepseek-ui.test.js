@@ -122,7 +122,9 @@ test('Grok CLI and Antigravity default to on and preserve independently saved of
     sources: { codex: { enabled: true, minDurationMinutes: 7 } },
   });
   for (const language of ['en', 'zh-CN']) {
-    const SourcesPanel = loadUiModule('src-ui/components/SourcesPanel.tsx', language).default;
+    const SourcesPanel = loadUiModule('src-ui/components/SourcesPanel.tsx', language, {
+      react: { useEffect: () => {}, useState: initial => [initial, () => {}], useRef: initial => ({ current: initial }) },
+    }).default;
     let config = initialConfig;
     const onUpdate = (update) => { config = update(config); };
     function findSwitch(children, label) {

@@ -1,4 +1,5 @@
 const SOURCE_LABELS = {
+  orca: 'Orca',
   claude: 'Claude',
   codex: 'Codex',
   opencode: 'OpenCode',

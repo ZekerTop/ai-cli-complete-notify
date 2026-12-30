@@ -145,3 +145,38 @@ test('Codex CLI dedupes a session turn across processes without suppressing iden
   runHook(sb, payload(sb, 'Stop', 'session-a', 'turn-b'));
   assert.equal(captured(sb).length, 3);
 });
+
+test('Orca Stop filters dispatched work and mail by turn, preserving direct replies and opt-out', (t) => {
+  const sb = createSandbox(t);
+  const transcript_path = path.join(sb.sandbox, 'orca.jsonl');
+  const worker = "You are working inside Orca, a multi-agent IDE. You are a dispatched worker.\nYour coordinator's Orca session ID is: main\nYour task ID is: work";
+  const mail = '──── From: worker (worker_done) ────\nSubject: finish\n[Agent mail. Status never wakes: ...]';
+  const records = [{ type: 'session_meta', payload: { originator: 'orca_desktop' } }];
+  const background = 'Look around: find what is waiting on your owner and suggest up to 2 next steps for their Suggestions list.\n\nOrca started this background run. This run only reads.';
+  for (const [turn_id, text] of [['work', worker], ['report', mail], ['silent', background], ['human', 'Explain Orca and [Agent mail.']]) {
+    records.push({ type: 'event_msg', payload: { type: 'task_started', turn_id } },
+      { type: 'response_item', payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text }] } });
+  }
+  const write = () => fs.writeFileSync(transcript_path, records.map(r => JSON.stringify(r)).join('\n'));
+  write();
+  const stop = turn => runHook(sb, { ...payload(sb, 'Stop', 'orca', turn), transcript_path });
+  stop('work');
+  stop('report');
+  stop('silent');
+  assert.equal(captured(sb).length, 0);
+  stop('human');
+  assert.equal(captured(sb).length, 1);
+  records[0].payload.originator = 'Codex Desktop';
+  write();
+  stop('work');
+  stop('silent');
+  assert.equal(captured(sb).length, 3);
+  records[0].payload.originator = 'orca_desktop';
+  write();
+  const settings = path.join(sb.dataDir, 'settings.json');
+  const cfg = JSON.parse(fs.readFileSync(settings));
+  cfg.sources.orca.orcaMainOnly = false;
+  fs.writeFileSync(settings, JSON.stringify(cfg));
+  stop('report');
+  assert.equal(captured(sb).length, 4);
+});

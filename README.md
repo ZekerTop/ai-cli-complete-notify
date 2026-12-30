@@ -2,9 +2,9 @@
 
 <img width="128" src="https://github.com/ZekerTop/ai-cli-complete-notify/blob/main/desktop/assets/tray.png?raw=true">
 
-# AI CLI Complete Notify (v2.20.0)
+# AI CLI Complete Notify (v2.21.0 · in development)
 
-![Version](https://img.shields.io/badge/version-2.20.0-blue.svg)
+![Version](https://img.shields.io/badge/version-2.21.0-blue.svg)
 ![License](https://img.shields.io/badge/license-ISC-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20WSL-lightgrey.svg)
 [![Download macOS DMG](https://img.shields.io/github/v/release/ZekerTop/ai-cli-complete-notify?label=macOS%20DMG&logo=apple)](https://github.com/ZekerTop/ai-cli-complete-notify/releases/latest)
@@ -22,10 +22,10 @@ English | [简体中文](README_zh.md) | [繁體中文](README_zh-TW.md) | [한�
 <table>
   <tr>
     <td align="center" width="180">
-      <a href="https://ai-chongzhi.com/"><img src="https://ai-chongzhi.com/img/icon.svg" alt="ai-chongzhi" width="100" /></a><br />
-      <a href="https://ai-chongzhi.com/"><strong>ai-chongzhi</strong></a>
+      <a href="https://yesainow.com/"><img src="https://yesainow.com/img/icon.svg" alt="yes!ai now" width="100" /></a><br />
+      <a href="https://yesainow.com/"><strong>yes!ai now</strong></a>
     </td>
-    <td><a href="https://ai-chongzhi.com/"><strong>ai-chongzhi</strong></a> offers ChatGPT Plus / Pro top-ups for your own account, with WeChat Pay and Alipay, self-service ordering, and order tracking. It also offers AI services including Claude, Grok, Google Gemini, and Muse. Thank you for supporting this open-source project.</td>
+    <td><a href="https://yesainow.com/"><strong>yes!ai now</strong></a> offers ChatGPT Plus / Pro top-ups for your own account, with WeChat Pay and Alipay, self-service ordering, and order tracking. It also offers AI services including Claude, Grok, Google Gemini, and Muse. Thank you for supporting this open-source project.</td>
   </tr>
 </table>
 
@@ -143,7 +143,8 @@ The desktop app opens **Quick Start** the first time you open the window. **Star
 
 - **Top Bar**: Language switching, Watch monitoring toggle, window controls
 - **Channel Configuration**: Configure Webhook, Telegram, Email, and other notification channels
-- **Source Settings**: Set enable status and duration thresholds for Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness / Grok CLI / Antigravity separately
+- **Source Settings**: Find all nine sources in one grid. Use the switch to enable or disable a source, or select its card to configure duration thresholds, channels, and source-specific options.
+- **Orca (macOS and Windows)**: With monitoring running and the Orca source enabled, successful main tasks, requests for input or approval, and task failures can send alerts. Worker completions are muted by default. Standalone tools keep their own hook, plugin, or Watch settings.
 - **Integrations** shows the current notification mode above the tool cards with their status and common actions. Configuration details and the command preview start collapsed.
 - **Monitoring Configuration**: Set polling interval and debounce time with smart adjustment support
 - **Confirm reminder (default: OFF)**: Effective only in Watch mode. When enabled, it triggers only when Codex shows an interactive choice prompt that requires your selection or submission (Plan mode); normal output text will not trigger it. Only one reminder is sent per turn: once a confirm reminder is triggered, that turn will not send a separate task-complete reminder.
@@ -156,7 +157,7 @@ The desktop app opens **Quick Start** the first time you open the window. **Star
 
 [View the Notifications home screenshot](docs/images/channels-v2.19.0.png)
 
-![Per-source notification settings](docs/images/sources-v2.19.0.png)
+![Source settings showing nine tools, quick toggles, and enabled notification channels](docs/images/sources-v2.21.0.png)
 
 ![Watch polling settings and live logs](docs/images/交互式监听.png)
 
@@ -425,7 +426,7 @@ node ai-reminder.js stop --source gemini --task "Build project"
 
 ### Common Parameters
 
-- `--source` / `--sources`: Specify AI source (claude / codex / opencode / gemini / zcode / deepseek / grok / antigravity / all). `watch --sources all` currently covers Claude / Codex / Gemini; OpenCode, ZCode, DeepSeek Harness, Grok CLI, and Antigravity use the plugin / hook paths above.
+- Use `--source` for a single source and `watch --sources` to choose what to monitor. `watch --sources all` monitors Claude, Codex, and Gemini. On macOS and Windows it also monitors local Orca sessions. Use `watch --sources orca` for Orca alone. Standalone OpenCode, ZCode, DeepSeek Harness, Grok CLI, and Antigravity use their own plugins or hooks.
 - `--task`: Task description
 - `--interval-ms`: Polling interval (milliseconds)
 - `--gemini-quiet-ms`: Gemini debounce time (milliseconds)
@@ -653,6 +654,19 @@ macOS notes:
 
 > `v2.x` is the current Tauri-based desktop line. `v1.x` was the Electron-based line.
 
+
+### 2.21.0
+
+- Added Orca as a separate source on macOS and Windows. With Watch running, use **Sources → Orca** to configure alerts for main task completions, failures, and requests for input or approval.
+- Orca mutes completion and failure alerts for recognized subtasks by default, including Grok CLI calls from Antigravity. You can still get an alert when a subtask needs a reply, a decision, or approval. Standalone tools keep their own settings.
+- Internal progress and completion reports in Orca no longer trigger completion alerts. Background suggestions and memory cleanup also finish silently.
+- If a session closes early, Orca checks the last minute of local activity for missed main task alerts.
+- Fixed duplicate alerts from Orca Watch and native Grok CLI or Antigravity hooks. As with Codex, when both paths identify the same session and turn, you get one alert. Separate turns can still trigger separate alerts even when their replies are identical.
+- The Sources grid shows icons, switches, and active channels for nine tools. Select a card to open its settings on the right. Switches on other pages now use the same dimensions.
+- The sidebar language menu now offers Traditional Chinese, Japanese, and Korean alongside Simplified Chinese and English.
+- You can clear the Watch log retention field before entering a new value. Press Enter or leave the field to save. An empty field restores the 3-day default. Upgrades preserve your saved value.
+- Codex skips empty completion alerts when there is no final reply. Codex and Orca also skip completion alerts when the entire reply is `NO_REPLY`. Turning off AI summaries hides the summary-disabled notice on notification cards.
+- Default Feishu cards distinguish Orca completions, requests for input, and failures. If Feishu rejects a card for exceeding the table limit, the app retries once as a rich-text post on the affected webhook only.
 
 ### 2.20.0
 

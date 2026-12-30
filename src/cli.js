@@ -308,7 +308,7 @@ async function runCli(argv) {
     const config = loadConfig();
     const confirmAlert = () => {
       const latestConfig = loadConfig();
-      return latestConfig && latestConfig.ui ? latestConfig.ui.confirmAlert : null;
+      return { ...latestConfig?.ui?.confirmAlert, orcaInput: latestConfig?.sources?.orca?.orcaInput !== false };
     };
     let claudeOnlyInteractiveValue = config?.sources?.claude?.onlyInteractive !== false;
     let claudeOnlyInteractiveReadAt = Date.now();
@@ -321,7 +321,7 @@ async function runCli(argv) {
       return claudeOnlyInteractiveValue;
     };
     const { createWatchLogWriter } = require('./watch-log');
-    const logWriter = createWatchLogWriter(config && config.ui ? config.ui.watchLogRetentionDays : 7);
+    const logWriter = createWatchLogWriter(config && config.ui ? config.ui.watchLogRetentionDays : 3);
     const writeWatchLog = (line) => {
       logWriter.writeLine(line);
       if (!quiet) console.log(line);
@@ -476,6 +476,14 @@ async function runCli(argv) {
         cwd: hookNotificationContext?.cwd || effectiveCwd,
         force: !isZcodeHook && !noDesktopStdout && Boolean(flags.force),
         fromHook,
+        nativeSessionId: hookContext?.conversationId || hookContext?.session_id || hookContext?.sessionId,
+        nativeStartedAt: hookNotificationContext?.nativeStartedAt,
+        nativeTurnId: isCodexHook ? hookContext?.turn_id
+          : isGrokHook ? hookContext?.promptId
+            : isAntigravityHook ? hookContext?.invocationId
+              : hookContext?.turn_id || hookContext?.turnId,
+        isOrca: hookNotificationContext?.isOrca,
+        orcaInternal: hookNotificationContext?.orcaInternal,
         outputContent: hookNotificationContext?.outputContent,
         summaryContext: hookNotificationContext?.summaryContext,
         skipSummary: Boolean(hookNotificationContext?.skipSummary),

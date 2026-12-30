@@ -60,8 +60,8 @@ function buildDesktopErrorPreview(text, fallback) {
 }
 
 function buildSummaryDiagnostics(result, skipped) {
-  if (skipped) {
-    return { attempted: false, used: false, skipped: true, reason: 'skipSummary' };
+  if (skipped || result?.error === 'disabled') {
+    return { attempted: false, used: false, skipped: true, reason: skipped ? 'skipSummary' : 'disabled' };
   }
   if (result && result.ok && result.summary) {
     const diagnostics = { attempted: true, used: true };
@@ -95,11 +95,93 @@ function shouldSkipByNotificationMode({ sourceName, fromHook, notificationMode }
   return null;
 }
 
-async function sendNotifications({ source, taskInfo, durationMs, cwd, projectNameOverride, force, summaryContext, outputContent, skipSummary, notifyKind, fromHook, dedupeKey, skipDedupe }) {
+function isOrcaDecision(text) {
+  const tail = text.replace(/```[\s\S]*?```/g, '').trim().slice(-1200);
+  return tail.split(/[。！？，,：:\n]|\.\s+/).some(part => {
+    const line = part.trim().replace(/^(?:[-*] )?(?:\*\*)?/, '');
+    return /^(?:请(?:你|您)?|(?:需要|等待)(?:你|您|用户)的?)(?:手动)?(?:确认|选择|回复|决定|批准|授权|拍板|提供|补充|介入)/.test(line)
+      || /^(?:你|您)(?:希望|想)?选哪/.test(line)
+      || /^(?:please (?:choose|confirm|reply|approve|authorize|provide)|user (?:input|approval|intervention) required|which (?:option|approach) (?:do|would) you|should I (?:proceed|continue))\b/i.test(line);
+  }) || /(?:^|[。！？，,：:\n])\s*(?:是否|要不要)(?:继续|允许|同意|批准|授权|执行|发布|部署|覆盖)[^。\n]*[？?]/.test(tail);
+}
+
+async function sendNotifications({ source, taskInfo, durationMs, cwd, projectNameOverride, force, summaryContext, outputContent, skipSummary, notifyKind, fromHook, nativeSessionId, nativeTurnId, nativeStartedAt, orcaTurnId, orcaProvider, orcaAnswered, isOrca, orcaInternal, dedupeKey, skipDedupe }) {
   const config = loadConfig();
-  const sourceName = source || 'claude';
+  const resolvedOutput = String(outputContent || summaryContext?.assistantMessage || '');
+  const watcher = source !== 'orca' && nativeSessionId && require('./orca-watch');
+  const managed = watcher && watcher.managedSession(source, nativeSessionId);
+  let orcaCodex = false;
+  if (source === 'codex' && nativeSessionId && nativeTurnId && (!notifyKind || notifyKind === 'complete')) {
+    const turn = await watcher.findOrcaCodexTurn(nativeSessionId, nativeTurnId);
+    if (turn?.origin === 'background') return { skipped: true, reason: 'Orca background run', results: [] };
+    // The live session can change before Orca polls. A confirmed turn shares its claim with the native paths.
+    const mainComplete = turn?.origin === 'user' && turn.outcome === 'success' && Number.isFinite(turn.completedAt);
+    const internal = turn?.origin === 'worker' || turn?.origin === 'mail';
+    orcaCodex = managed
+      ? mainComplete && Boolean(resolvedOutput.trim()) && !isOrcaDecision(resolvedOutput)
+      : mainComplete || internal;
+    if (orcaCodex) {
+      orcaProvider = 'codex';
+      orcaInternal = internal;
+      taskInfo = 'Orca 完成';
+      if (Number.isFinite(turn.durationMs)) durationMs = turn.durationMs;
+      summaryContext = { assistantMessage: resolvedOutput };
+    }
+  }
+  let orcaProviderTurn = false;
+  const timedHook = fromHook && (source === 'grok' || source === 'antigravity') && Number.isFinite(nativeStartedAt);
+  if (source !== 'codex' && ['grok', 'claude', 'gemini', 'antigravity'].includes(source)
+    && nativeSessionId && (nativeTurnId || timedHook) && (!notifyKind || notifyKind === 'complete')) {
+    const turn = await watcher.findOrcaProviderTurn(source, nativeSessionId, nativeTurnId, nativeStartedAt);
+    if (turn?.origin === 'background') return { skipped: true, reason: 'Orca background run', results: [] };
+    // Older journals may identify the turn but not its sender. Share the claim without assuming a role.
+    orcaTurnId = turn?.providerTurn;
+    const internal = turn?.origin === 'worker' || turn?.origin === 'mail';
+    const mainComplete = turn?.origin === 'user' && turn.outcome === 'success' && Number.isFinite(turn.completedAt);
+    const finishing = timedHook && turn?.origin === 'user' && turn.completedAt == null && !turn.outcome;
+    orcaProviderTurn = Boolean(turn && (internal || mainComplete || finishing));
+    if (orcaProviderTurn) {
+      orcaProvider = source;
+      orcaInternal = internal;
+      taskInfo = 'Orca 完成';
+      if (Number.isFinite(turn.durationMs)) durationMs = turn.durationMs;
+      summaryContext = { assistantMessage: resolvedOutput };
+    }
+  }
+  if (!orcaProviderTurn && fromHook && source === 'grok' && (!notifyKind || notifyKind === 'complete')
+    && nativeSessionId && await watcher.isOrcaNestedGrok(nativeSessionId)) {
+    orcaProviderTurn = true;
+    orcaProvider = source;
+    orcaInternal = true;
+    taskInfo = 'Orca 完成';
+    summaryContext = { assistantMessage: resolvedOutput };
+  }
+  if (managed && !orcaCodex) {
+    if (source === 'codex' && notifyKind === 'confirm') {
+      watcher.recordPrompt(nativeSessionId, summaryContext?.assistantMessage || taskInfo);
+    }
+    return { skipped: true, reason: 'Managed by Orca Watch', results: [] };
+  }
+  const nestedAntigravity = fromHook && source === 'antigravity' && orcaInternal;
+  if (nestedAntigravity) orcaProvider = source;
+  const sourceName = nestedAntigravity || orcaCodex || orcaProviderTurn ? 'orca' : source || 'claude';
   const sourceConfig = config.sources[sourceName] || config.sources.claude;
+  const orca = sourceName === 'orca';
+  const orcaSession = orca || (sourceName === 'codex' && isOrca);
+  const workerFailure = orcaSession && orcaInternal && notifyKind === 'error';
+  if (orcaSession && (orca ? sourceConfig : config.sources.orca)?.orcaInput !== false
+    && (!notifyKind || notifyKind === 'complete' || workerFailure) && isOrcaDecision(resolvedOutput)) {
+    if (orcaAnswered) return { skipped: true, reason: 'Orca already waiting', results: [] };
+    notifyKind = 'confirm';
+    taskInfo = '等待你回复';
+    skipSummary = true;
+    force = true;
+  }
   const kind = notifyKind === 'confirm' ? 'confirm' : notifyKind === 'error' ? 'error' : 'complete';
+
+  if (workerFailure && kind === 'error') {
+    return { skipped: true, reason: 'Orca worker failure', results: [] };
+  }
 
   if (!sourceConfig || !sourceConfig.enabled) {
     return { skipped: true, reason: `source ${sourceName} disabled`, results: [] };
@@ -110,7 +192,7 @@ async function sendNotifications({ source, taskInfo, durationMs, cwd, projectNam
   // stay distinct. Cross-path duplicates still rely on content-based dedupe.
   const notificationMode = (config.ui && config.ui.notificationMode) || 'hooks';
   const modeSkip = shouldSkipByNotificationMode({
-    sourceName,
+    sourceName: orcaCodex ? 'codex' : sourceName,
     fromHook: Boolean(fromHook),
     notificationMode
   });
@@ -126,17 +208,21 @@ async function sendNotifications({ source, taskInfo, durationMs, cwd, projectNam
     return { skipped: true, reason, results: [] };
   }
 
+  if (orca && ((kind === 'confirm' && sourceConfig.orcaInput === false) || (kind === 'error' && sourceConfig.orcaFailure === false))) {
+    return { skipped: true, reason: 'Orca alert disabled', results: [] };
+  }
+  if ((orca || sourceName === 'codex') && kind === 'complete' && orcaInternal && (config.sources.orca || sourceConfig).orcaMainOnly !== false) {
+    return { skipped: true, reason: 'Orca internal turn', results: [] };
+  }
+  if ((orca || sourceName === 'codex') && kind === 'complete' && resolvedOutput.trim() === 'NO_REPLY') {
+    return { skipped: true, reason: 'Codex silent completion (NO_REPLY)', results: [] };
+  }
+
   const cwdToUse = cwd || process.cwd();
   const projectName = projectNameOverride || getProjectName(cwdToUse);
-  const sourceLabel = getSourceLabel(sourceName);
+  const sourceLabel = orca && orcaProvider ? 'Orca · ' + getSourceLabel(orcaProvider) : getSourceLabel(sourceName);
   const explicitDedupeKey = String(dedupeKey || '').trim();
-  const dedupeText = String(
-    explicitDedupeKey
-      || outputContent
-      || (summaryContext && summaryContext.assistantMessage)
-      || taskInfo
-      || ''
-  ).trim();
+  const dedupeText = String(explicitDedupeKey || resolvedOutput || taskInfo || '').trim();
 
   // Explicit keys must ignore cwd, which can differ between hooks and Watch.
   const dedupeCwd = explicitDedupeKey ? '' : cwdToUse;
@@ -144,16 +230,23 @@ async function sendNotifications({ source, taskInfo, durationMs, cwd, projectNam
   let notificationAttemptToken;
   if (!skipDedupe && dedupeText) {
     let duplicated;
-    if (sourceName === 'codex' && explicitDedupeKey.startsWith('codex-complete:')) {
+    const provider = orca ? orcaProvider : source;
+    if (orcaTurnId && nativeSessionId && (provider === 'grok' || provider === 'antigravity')) {
+      const acquireClaim = SOURCE_NOTIFICATION_CLAIMS.get(provider);
+      const key = JSON.stringify(['orca', nativeSessionId, orcaTurnId]);
+      notificationClaim = await acquireClaim(key, { dedupeMs: NOTIFICATION_DEDUPE_MS });
+      duplicated = !notificationClaim;
+    } else if ((sourceName === 'codex' || (orca && orcaProvider === 'codex')) && explicitDedupeKey.startsWith('codex-complete:')) {
       notificationClaim = await acquireCodexNotificationClaim(explicitDedupeKey, { dedupeMs: NOTIFICATION_DEDUPE_MS });
       duplicated = !notificationClaim;
-    } else if (SOURCE_NOTIFICATION_CLAIMS.has(sourceName)) {
-      const fingerprint = makeNotificationFingerprint({ source: sourceName, cwd: dedupeCwd, text: dedupeText });
-      const acquireClaim = SOURCE_NOTIFICATION_CLAIMS.get(sourceName);
+    } else if (SOURCE_NOTIFICATION_CLAIMS.has(source)) {
+      // Keep the native hook's atomic claim even when Orca owns the delivery.
+      const fingerprint = makeNotificationFingerprint({ source, cwd: dedupeCwd, text: dedupeText });
+      const acquireClaim = SOURCE_NOTIFICATION_CLAIMS.get(source);
       notificationClaim = await acquireClaim(fingerprint, { dedupeMs: NOTIFICATION_DEDUPE_MS });
       duplicated = !notificationClaim;
     } else {
-      if (sourceName === 'codex') notificationAttemptToken = randomBytes(16).toString('hex');
+      if (sourceName === 'codex' || orca) notificationAttemptToken = randomBytes(16).toString('hex');
       duplicated = checkAndRememberNotification({
         source: sourceName,
         cwd: dedupeCwd,
@@ -176,11 +269,6 @@ async function sendNotifications({ source, taskInfo, durationMs, cwd, projectNam
     const durationText = formatDurationMs(durationMs);
     const timestamp = new Date().toLocaleString('zh-CN', { hour12: false, timeZone: 'Asia/Shanghai' });
     const statusLine = kind === 'error' ? 'Failed at' : kind === 'confirm' ? 'Alert at' : 'Completed at';
-    const resolvedOutput = String(
-      outputContent
-        || (summaryContext && summaryContext.assistantMessage)
-        || ''
-    );
     const lines = [
       `${statusLine}: ${timestamp}`,
       durationText ? `Duration: ${durationText}` : null,
@@ -278,6 +366,7 @@ async function sendNotifications({ source, taskInfo, durationMs, cwd, projectNam
       tasks.push(
         notifyWebhook({
           config,
+          kind,
           title,
           contentText,
           projectName,
@@ -335,7 +424,7 @@ async function sendNotifications({ source, taskInfo, durationMs, cwd, projectNam
     }
 
     notificationSucceeded = results.some((result) => result.ok === true);
-    return { skipped: false, reason: null, results, summary: summaryDiagnostics };
+    return { skipped: false, reason: null, results, summary: summaryDiagnostics, ...(orca && { notifyKind: kind }) };
   } finally {
     if (notificationClaim) notificationClaim.complete(notificationSucceeded);
     if (!notificationSucceeded && notificationAttemptToken) {

@@ -97,6 +97,23 @@ function loadEngineWithSummaryMock(summaryResult) {
   return { engine, calls, restore };
 }
 
+test('disabled summaries pass the original output to Webhook without failure diagnostics', async (t) => {
+  const { engine, calls, restore } = loadEngineWithSummaryMock({ ok: false, error: 'disabled' });
+  t.after(restore);
+  const result = await engine.sendNotifications({
+    source: 'codex',
+    taskInfo: 'Codex 完成',
+    outputContent: '仍然显示原文',
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].outputContent, '仍然显示原文');
+  assert.equal(calls[0].summaryUsed, false);
+  assert.deepEqual(calls[0].summaryDiagnostics, {
+    attempted: false, used: false, skipped: true, reason: 'disabled',
+  });
+  assert.deepEqual(result.summary, calls[0].summaryDiagnostics);
+});
+
 test('sendNotifications reports summary failure diagnostics', async (t) => {
   const { engine, calls, restore } = loadEngineWithSummaryMock({
     ok: false,

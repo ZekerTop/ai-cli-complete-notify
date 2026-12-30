@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { message as showDialog } from '@tauri-apps/plugin-dialog';
-import { SOURCES, type AppConfig, type HookActionResult, type HookStatus, type HookTarget, type SourceKey } from '@/lib/types';
+import { SOURCES, type AppConfig, type HookActionResult, type HookStatus, type HookTarget } from '@/lib/types';
 import { sidecar } from '@/lib/sidecar';
 import Panel from './ui/Panel';
 import SourceLogo from './ui/SourceLogo';
@@ -23,7 +23,7 @@ interface Props {
   onHooksStatusChange?: (uninstalled: string[]) => void;
 }
 
-const TARGETS: { key: SourceKey; title: string; descKey: string }[] = [
+const TARGETS: { key: HookTarget; title: string; descKey: string }[] = [
   { key: 'claude', title: 'Claude Code', descKey: 'hooks.claude.desc' },
   { key: 'codex', title: 'Codex', descKey: 'hooks.codex.desc' },
   { key: 'gemini', title: 'Gemini CLI', descKey: 'hooks.gemini.desc' },

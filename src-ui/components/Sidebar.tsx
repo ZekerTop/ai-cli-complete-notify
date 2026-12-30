@@ -1,6 +1,7 @@
 import logo from '../../desktop/assets/tray.png';
 import ThemeSelector from './ThemeSelector';
 import { useTranslation } from 'react-i18next';
+import { LANGUAGES, normalizeLanguage } from '@/i18n';
 
 const NAV_ITEMS = [
   { id: 'notifications', key: 'nav.notifications', index: '01' },
@@ -72,22 +73,16 @@ export default function Sidebar({
               </label>
             </div>
 
-            <div className="meta-pair">
-              <div className="meta-label">
-                <span className="meta-value">{t('ui.language')}</span>
-                <span className="text-[13px] text-[rgba(232,239,255,0.88)]">
-                  {language === 'zh-CN' ? 'Chinese' : 'English'}
-                </span>
-              </div>
-              <select
-                value={language}
-                onChange={(e) => onLanguageChange(e.target.value)}
-                className="min-w-[108px] rounded-2xl border border-white/[0.10] bg-black/20 px-3 py-2 text-[13px] text-[var(--text)] outline-none"
-              >
-                <option value="zh-CN">中文</option>
-                <option value="en">English</option>
-              </select>
-            </div>
+            <label className="meta-pair sidebar-language">
+              <span className="meta-value">{t('ui.language')}</span>
+              <span className="sidebar-language-control">
+                <select value={normalizeLanguage(language)} onChange={event => onLanguageChange(event.target.value)}>
+                  {LANGUAGES.map(({ value, label }) => (
+                    <option key={value} value={value} lang={value}>{label}</option>
+                  ))}
+                </select>
+              </span>
+            </label>
             <ThemeSelector />
           </div>
         </div>

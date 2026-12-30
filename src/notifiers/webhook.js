@@ -6,6 +6,7 @@ const { exec } = require('child_process');
 
 const REQUEST_TIMEOUT_MS = 10000;
 const DEFAULT_WEBHOOK_OUTPUT_MAX_LENGTH = 3000;
+const FEISHU_CARD_OUTPUT_LIMIT = 3000;
 const WEBHOOK_MESSAGE_MARKER = 'AI提醒';
 
 // Logo key map for light and dark themes.
@@ -351,12 +352,13 @@ function loadCardTemplate(templatePath) {
 }
 
 // Build Feishu card payload.
-async function buildFeishuCard({ projectName, timestamp, durationText, sourceLabel, taskInfo, summaryUsed, templatePath, outputContent, summaryFailureText }) {
+async function buildFeishuCard({ kind, projectName, timestamp, durationText, sourceLabel, taskInfo, summaryUsed, templatePath, outputContent, summaryFailureText }) {
   const template = loadCardTemplate(templatePath);
   const hasTaskInfoPlaceholder = JSON.stringify(template).includes('${TASK_INFO}');
   const trimmedOutput = String(outputContent || '').trim();
   const taskText = stripLeadingWebhookMarker(taskInfo);
-  const sourceKey = sourceLabel.toLowerCase();
+  const orca = sourceLabel.startsWith('Orca · ');
+  const sourceKey = sourceLabel.replace(/^Orca · /, '').toLowerCase();
   const logoEnv = FEISHU_LOGO_ENV.get(sourceKey);
   const isCompletionLabel = Boolean(logoEnv) && !summaryUsed && taskText === `${sourceLabel} 完成`;
   const shouldInjectTaskInfo = Boolean(taskText) && !hasTaskInfoPlaceholder && !isCompletionLabel;
@@ -371,6 +373,21 @@ async function buildFeishuCard({ projectName, timestamp, durationText, sourceLab
 
   // Deep-clone the template before replacing variables.
   const card = JSON.parse(JSON.stringify(template));
+  if (kind === 'confirm' && (orca || sourceKey === 'codex') && template === DEFAULT_CARD_TEMPLATE) {
+    card.header.title.content = '${CLI_NAME} 等待你回复';
+    card.body.elements[0].content = '**提醒时间**：${COMPLETE_TIME}';
+    card.body.elements.splice(1, 1);
+  }
+
+  if (orca && template === DEFAULT_CARD_TEMPLATE) {
+    if (!LOGO_MAP[sourceKey]) delete card.header.icon;
+    if (kind === 'confirm') card.header.template = 'orange';
+    if (kind === 'error') {
+      card.header.template = 'red';
+      card.header.title.content = '${CLI_NAME} 任务失败';
+      card.body.elements[0].content = '**失败时间**：${COMPLETE_TIME}';
+    }
+  }
 
   // Replace template variables recursively.
   const replaceVariables = (obj) => {
@@ -415,7 +432,7 @@ async function buildFeishuCard({ projectName, timestamp, durationText, sourceLab
     console.log('[webhook] 检测到输出内容，长度:', content.length);
 
     // Limit output length to keep card size under control.
-    const maxLength = 3000;
+    const maxLength = FEISHU_CARD_OUTPUT_LIMIT;
     if (content.length > maxLength) {
       content = content.substring(0, maxLength) + "\n\n...(\u5185\u5bb9\u8fc7\u957f\u5df2\u622a\u65ad)";
     }
@@ -545,7 +562,10 @@ function sanitizeWebhookError(error) {
 
 function evaluateWebhookResponse(provider, status, bodyText) {
   const statusOk = status >= 200 && status < 300;
-  if (!statusOk) return { ok: false, error: `HTTP ${status}` };
+  if (!statusOk) {
+    const response = provider === WEBHOOK_PROVIDERS.FEISHU && status === 400 ? safeParseJson(bodyText) : undefined;
+    return { ok: false, error: `HTTP ${status}`, response };
+  }
 
   const body = safeParseJson(bodyText);
   if (!body) return { ok: true };
@@ -568,6 +588,7 @@ function evaluateWebhookResponse(provider, status, bodyText) {
 }
 
 async function buildPayloadByProvider({
+  kind,
   provider,
   useFeishuCard,
   projectName,
@@ -586,6 +607,7 @@ async function buildPayloadByProvider({
   if (provider === WEBHOOK_PROVIDERS.FEISHU) {
     if (useFeishuCard) {
       const card = await buildFeishuCard({
+        kind,
         projectName,
         timestamp,
         durationText,
@@ -594,10 +616,7 @@ async function buildPayloadByProvider({
         summaryUsed,
         summaryFailureText,
         templatePath: channel.cardTemplatePath,
-        // Feishu Markdown images require uploaded image keys, not local paths
-        // or ordinary URLs. Keep the description instead of rejecting the card.
-        outputContent: String(outputText || '').replace(/!\[([^\]]*)\]\(([^)]+)\)/g,
-          (image, label, key) => /^img_[\w-]+$/.test(key) ? image : `[图片：${label || '请在原会话查看'}]`)
+        outputContent: outputText
       });
       return { payload: { msg_type: 'interactive', card }, format: 'feishu_card' };
     }
@@ -657,7 +676,7 @@ function sendWebhook(url, payload, provider) {
   });
 }
 
-async function notifyWebhook({ config, title, contentText, projectName, timestamp, durationText, sourceName, sourceLabel, taskInfo, outputContent, summaryUsed, summaryDiagnostics }) {
+async function notifyWebhook({ kind, config, title, contentText, projectName, timestamp, durationText, sourceName, sourceLabel, taskInfo, outputContent, summaryUsed, summaryDiagnostics }) {
   const channel = config.channels.webhook || {};
   const sourceConfig = sourceName && config.sources ? config.sources[sourceName] : null;
   const urls = readUrls(channel, sourceName, sourceConfig);
@@ -678,11 +697,17 @@ async function notifyWebhook({ config, title, contentText, projectName, timestam
     const provider = detectWebhookProvider(url);
     const isFeishuCard = provider === WEBHOOK_PROVIDERS.FEISHU && useFeishuCard;
     const shouldIncludeOutput = Boolean(rawOutputText) && (!summarySucceeded || includeOutputWhenSummary);
-    const outputText = shouldIncludeOutput
-      ? (isFeishuCard ? rawOutputText : truncateOutputText(rawOutputText, outputMaxLength))
-      : '';
+    let outputText = shouldIncludeOutput ? rawOutputText : '';
+    if (isFeishuCard) {
+      // Keep local image paths out of both the card and its fallback.
+      outputText = outputText.replace(/!\[([^\]]*)\]\(([^)]+)\)/g,
+        (image, label, key) => /^img_[\w-]+$/.test(key) ? image : `[图片：${label || '请在原会话查看'}]`);
+    } else {
+      outputText = truncateOutputText(outputText, outputMaxLength);
+    }
     // eslint-disable-next-line no-await-in-loop
-    const { payload, format } = await buildPayloadByProvider({
+    let { payload, format } = await buildPayloadByProvider({
+      kind,
       provider,
       useFeishuCard,
       projectName,
@@ -703,6 +728,15 @@ async function notifyWebhook({ config, title, contentText, projectName, timestam
     for (let attempt = 0; !r.ok && attempt < 2
       && (r.status === 429 || r.status >= 500); attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+      r = await sendWebhook(url, payload, provider);
+    }
+    if (isFeishuCard && !r.ok && (r.response?.code === 11310
+      || /\bErrCode\s*:\s*11310\b|card table number over limit/i.test(r.response?.msg || ''))) {
+      payload = buildFeishuPostPayload({
+        title, contentText, summaryText, summaryFailureText,
+        outputText: truncateOutputText(outputText, Math.min(outputMaxLength, FEISHU_CARD_OUTPUT_LIMIT)),
+      });
+      format = 'feishu_post';
       r = await sendWebhook(url, payload, provider);
     }
     results.push({ url, provider, format, ...r });

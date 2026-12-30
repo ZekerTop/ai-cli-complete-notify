@@ -165,7 +165,7 @@ test('Claude Hook CLI reads onlyInteractive from settings', (t) => {
       '--force',
     ], {
       cwd: tempHome,
-      env: { ...process.env, HOME: tempHome, USERPROFILE: tempHome },
+      env: { ...process.env, HOME: tempHome, USERPROFILE: tempHome, AI_CLI_COMPLETE_NOTIFY_DATA_DIR: settingsDir },
       input: payload,
       encoding: 'utf8',
     });

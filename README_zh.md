@@ -2,9 +2,9 @@
 
 <img width="128" src="https://github.com/ZekerTop/ai-cli-complete-notify/blob/main/desktop/assets/tray.png?raw=true">
 
-# AI CLI Complete Notify (v2.20.0)
+# AI CLI Complete Notify (v2.21.0 · 开发中)
 
-![Version](https://img.shields.io/badge/version-2.20.0-blue.svg)
+![Version](https://img.shields.io/badge/version-2.21.0-blue.svg)
 ![License](https://img.shields.io/badge/license-ISC-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20WSL-lightgrey.svg)
 [![下载 macOS DMG](https://img.shields.io/github/v/release/ZekerTop/ai-cli-complete-notify?label=macOS%20DMG&logo=apple)](https://github.com/ZekerTop/ai-cli-complete-notify/releases/latest)
@@ -22,10 +22,10 @@
 <table>
   <tr>
     <td align="center" width="180">
-      <a href="https://ai-chongzhi.com/"><img src="https://ai-chongzhi.com/img/icon.svg" alt="ai-chongzhi" width="100" /></a><br />
-      <a href="https://ai-chongzhi.com/"><strong>ai-chongzhi</strong></a>
+      <a href="https://yesainow.com/"><img src="https://yesainow.com/img/icon.svg" alt="yes!ai now" width="100" /></a><br />
+      <a href="https://yesainow.com/"><strong>yes!ai now</strong></a>
     </td>
-    <td><a href="https://ai-chongzhi.com/"><strong>ai-chongzhi</strong></a> 提供 ChatGPT Plus / Pro 自有账号充值服务，支持微信支付与支付宝、自助下单和订单进度查询。另有 Claude、Grok、Google Gemini、Muse 等 AI 服务。感谢其对本开源项目的支持。</td>
+    <td><a href="https://yesainow.com/"><strong>yes!ai now</strong></a> 提供 ChatGPT Plus / Pro 自有账号充值服务，支持微信支付与支付宝、自助下单和订单进度查询。另有 Claude、Grok、Google Gemini、Muse 等 AI 服务。感谢其对本开源项目的支持。</td>
   </tr>
 </table>
 
@@ -147,7 +147,8 @@ npm run dist:mac:dmg
 
 - **顶部栏**：语言切换、Watch 监听开关、窗口控制
 - **通道配置**：配置 Webhook、Telegram、邮件等通知渠道
-- **来源设置**：为 Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness / Grok CLI / Antigravity 分别设置启用状态和耗时阈值
+- **来源设置**：九个工具集中显示。卡片开关可以快速启停提醒，点击卡片可在右侧抽屉调整耗时阈值、通知通道和专属设置。
+- **Orca（macOS、Windows）**：开启监听和 Orca 来源后，可接收主任务完成、等待回复或授权、任务失败提醒。默认过滤子任务的完成通知。独立运行的工具沿用各自的 Hook、插件或 Watch 设置。
 - **集成**：顶部显示当前通知模式。工具卡片展示各自的配置状态和常用按钮，事件说明、配置路径和底部命令预览可按需展开。
 - **监听配置**：设置轮询间隔和去抖时间，支持智能调整
 - **确认提醒（默认关闭）**：仅在 Watch 监听生效。开启后，仅当 Codex 出现交互式选项框（需要你选择/提交，Plan 模式）时提醒；不会因普通输出文本触发。同一轮只提醒一次：触发“确认提醒”后本轮不再发送“任务完成提醒”。
@@ -160,7 +161,7 @@ npm run dist:mac:dmg
 
 [查看通知首页截图](docs/images/channels-v2.19.0.png)
 
-![各工具的通知来源设置](docs/images/sources-v2.19.0.png)
+![新版来源配置，展示九个工具的快捷开关和已开启的通知通道](docs/images/sources-v2.21.0.png)
 
 ![Watch 轮询设置和实时日志](docs/images/交互式监听.png)
 
@@ -434,7 +435,7 @@ node ai-reminder.js stop --source gemini --task "构建项目"
 
 ### 常用参数
 
-- `--source` / `--sources`：指定 AI 来源（claude / codex / opencode / gemini / zcode / deepseek / grok / antigravity / all）。其中 `watch --sources all` 当前覆盖 Claude / Codex / Gemini；OpenCode、ZCode、DeepSeek Harness、Grok CLI、Antigravity 走上面的插件 / Hook 方案。
+- `--source` 指定单个来源，`watch --sources` 指定监听范围。`watch --sources all` 监听 Claude、Codex 和 Gemini，在 macOS 和 Windows 上还会监听本机 Orca 会话。仅监听 Orca 可用 `watch --sources orca`。独立运行的 OpenCode、ZCode、DeepSeek Harness、Grok CLI 和 Antigravity 通过各自的插件或 Hook 提醒。
 - `--task`：任务描述
 - `--interval-ms`：轮询间隔（毫秒）
 - `--gemini-quiet-ms`：Gemini 去抖时间（毫秒）
@@ -706,6 +707,19 @@ macOS 说明：
 
 > `v2.x` 是当前的 Tauri 桌面版本线，`v1.x` 为旧的 Electron 版本线。
 
+
+### 2.21.0
+
+- macOS 和 Windows 新增独立的 Orca 来源。开启监听后，可在「来源 → Orca」设置完成提醒的范围，单独开关主任务失败和等待回复或授权的提醒。
+- Orca 默认跳过已识别的子任务完成和失败提醒，包括 Antigravity 调用的 Grok CLI。需要你回复、选择或授权时，子任务仍可提醒。独立运行的工具沿用各自的设置。
+- Orca 的内部进度和完工汇报不再触发完成提醒。自动生成建议、整理记忆等后台任务也会静默完成。
+- Orca 会检查最近一分钟的本地记录，尝试补发会话提前关闭时漏掉的主任务提醒。
+- 修复 Orca 监听和 Grok CLI、Antigravity 的原生 Hook 重复提醒的问题。与 Codex 一样，能匹配到同一会话、同一轮的提醒只发一次。即使连续两轮回复相同，也会分别提醒。
+- 「来源」页用九宫格展示九个工具的图标、开关和已启用的通道。点击卡片即可打开右侧设置面板，其他页面的滑动开关也采用相同尺寸。
+- 侧栏语言菜单新增繁体中文、日语和韩语，加上简体中文和英语，共支持五种界面语言。
+- 监听日志的保留天数可以清空后重新输入。按回车或移开焦点时保存，留空则恢复默认的 3 天。升级会保留已设置的天数。
+- Codex 没有最终回复时不再发送空白完成提醒。Codex 或 Orca 仅回复 `NO_REPLY` 时也会跳过完成提醒。关闭 AI 摘要后，通知卡片不再显示摘要已关闭的提示。
+- 飞书默认卡片区分 Orca 主任务完成、等待回复和失败。飞书因表格数量超限拒收卡片时，仅向受影响的 Webhook 改发一次富文本消息。
 
 ### 2.20.0
 

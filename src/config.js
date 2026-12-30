@@ -82,6 +82,12 @@ function normalizeConfig(rawConfig) {
   if (rawConfig && rawConfig.version === 2) {
     const merged = deepMerge(DEFAULT_CONFIG, rawConfig);
 
+    if (!rawConfig.sources?.orca && rawConfig.sources?.codex) {
+      const { orcaMainOnly, orcaInput } = rawConfig.sources.codex;
+      merged.sources.orca = { ...DEFAULT_CONFIG.sources.orca, channels: { ...merged.sources.codex.channels },
+        orcaMainOnly: orcaMainOnly !== false, orcaInput: orcaInput !== false };
+    }
+
     // 兼容旧版配置中单独的飞书开关，将其迁移到通用 webhook
     if (rawConfig.channels && rawConfig.channels.feishu) {
       const feishuCfg = rawConfig.channels.feishu;

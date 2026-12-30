@@ -2,9 +2,9 @@
 
 <img width="128" src="https://github.com/ZekerTop/ai-cli-complete-notify/blob/main/desktop/assets/tray.png?raw=true">
 
-# AI CLI Complete Notify (v2.20.0)
+# AI CLI Complete Notify (v2.21.0 · 개발 중)
 
-![Version](https://img.shields.io/badge/version-2.20.0-blue.svg)
+![Version](https://img.shields.io/badge/version-2.21.0-blue.svg)
 ![License](https://img.shields.io/badge/license-ISC-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20WSL-lightgrey.svg)
 [![macOS DMG 다운로드](https://img.shields.io/github/v/release/ZekerTop/ai-cli-complete-notify?label=macOS%20DMG&logo=apple)](https://github.com/ZekerTop/ai-cli-complete-notify/releases/latest)
@@ -22,10 +22,10 @@
 <table>
   <tr>
     <td align="center" width="180">
-      <a href="https://ai-chongzhi.com/"><img src="https://ai-chongzhi.com/img/icon.svg" alt="ai-chongzhi" width="100" /></a><br />
-      <a href="https://ai-chongzhi.com/"><strong>ai-chongzhi</strong></a>
+      <a href="https://yesainow.com/"><img src="https://yesainow.com/img/icon.svg" alt="yes!ai now" width="100" /></a><br />
+      <a href="https://yesainow.com/"><strong>yes!ai now</strong></a>
     </td>
-    <td><a href="https://ai-chongzhi.com/"><strong>ai-chongzhi</strong></a>는 본인 계정의 ChatGPT Plus / Pro 충전 서비스를 제공하며, WeChat Pay와 Alipay 결제, 셀프 주문 및 주문 진행 상황 조회를 지원합니다. Claude, Grok, Google Gemini, Muse 등의 AI 서비스도 제공합니다. 이 오픈소스 프로젝트를 후원해 주셔서 감사합니다.</td>
+    <td><a href="https://yesainow.com/"><strong>yes!ai now</strong></a>는 본인 계정의 ChatGPT Plus / Pro 충전 서비스를 제공하며, WeChat Pay와 Alipay 결제, 셀프 주문 및 주문 진행 상황 조회를 지원합니다. Claude, Grok, Google Gemini, Muse 등의 AI 서비스도 제공합니다. 이 오픈소스 프로젝트를 후원해 주셔서 감사합니다.</td>
   </tr>
 </table>
 
@@ -140,7 +140,8 @@ npm run dist:mac:dmg
 
 - **상단 바**: 언어 전환, Watch 토글, 창 제어.
 - **채널 설정**: Webhook, Telegram, Email, 데스크톱 알림, 사운드 설정.
-- **소스 설정**: Claude / Codex / OpenCode / Gemini / ZCode / DeepSeek Harness / Grok CLI / Antigravity별 활성화 상태와 시간 임계값 설정.
+- **소스 설정**: 도구 9개를 한 화면의 격자로 표시합니다. 스위치로 알림을 켜거나 끄고, 카드를 선택하면 오른쪽 패널에서 소요 시간 임계값, 알림 채널, 도구별 설정을 변경할 수 있습니다.
+- **Orca(macOS 및 Windows)**: 감시와 Orca 소스를 켜면 주 작업 완료, 응답이나 승인 요청, 작업 실패 알림을 받을 수 있습니다. 하위 작업 완료 알림은 기본으로 꺼져 있습니다. 별도로 실행하는 도구에는 각 도구의 Hook, 플러그인 또는 Watch 설정이 적용됩니다.
 - **Integrations** 페이지 상단에 현재 알림 모드가 표시됩니다. **Advanced settings**에서 모드를 바꿀 수 있습니다. 카드에서 각 도구의 설정 상태와 주요 작업을 확인하세요. 이벤트와 설정 파일 경로는 카드의 **Configuration details**에서 볼 수 있습니다. 설정 상세 정보와 하단의 **Command and configuration preview**는 기본적으로 접혀 있습니다.
 - **감시 설정**: 폴링 간격과 디바운스 시간 설정.
 - **확인 알림(기본 OFF)**: Codex가 선택/제출이 필요한 대화형 프롬프트를 표시할 때만 알림을 보냅니다.
@@ -151,7 +152,7 @@ npm run dist:mac:dmg
 
 [알림 홈 화면 보기](docs/images/channels-v2.19.0.png)
 
-![Claude와 DeepSeek Harness 등 도구별 알림 설정](docs/images/sources-v2.19.0.png)
+![도구 9개의 빠른 전환 스위치와 활성 알림 채널을 보여 주는 소스 설정](docs/images/sources-v2.21.0.png)
 
 ![폴링 간격과 로그 보관 기간, 감시 로그가 표시된 Watch 화면](docs/images/交互式监听.png)
 
@@ -439,6 +440,19 @@ macOS 참고:
 
 > `v2.x`는 현재 Tauri 기반 데스크톱 라인이고, `v1.x`는 이전 Electron 라인입니다. 전체 이전 버전 이력은 [English](README.md) 또는 [简体中文](README_zh.md)를 참고하세요.
 
+
+### 2.21.0
+
+- macOS와 Windows에 Orca를 별도 소스로 추가했습니다. 감시를 켜면 ‘소스 → Orca’에서 완료 알림의 범위를 정하고 주 작업 실패 알림과 응답 또는 승인 요청 알림을 각각 켜거나 끌 수 있습니다.
+- Orca는 Antigravity가 호출한 Grok CLI처럼 하위 작업으로 식별된 작업의 완료와 실패를 기본적으로 알리지 않습니다. 답변, 선택 또는 승인이 필요할 때는 하위 작업에서도 알림을 받을 수 있습니다. 별도로 실행하는 도구는 각 도구의 설정을 따릅니다.
+- Orca 내부의 진행 상황이나 완료 보고로 인해 완료 알림이 추가로 오는 문제를 수정했습니다. 제안 자동 생성과 메모리 정리 같은 백그라운드 작업의 완료 알림도 생략합니다.
+- Orca 세션이 일찍 닫히면 최근 1분간의 로컬 기록에서 누락된 주 작업 알림을 찾아 보냅니다.
+- Orca 감시 기능과 Grok CLI 또는 Antigravity의 기본 Hook이 같은 알림을 중복으로 보내는 문제를 수정했습니다. Codex와 마찬가지로 같은 세션의 같은 턴으로 확인되면 한 번만 알립니다. 연속된 두 턴의 답변이 같아도 각 턴의 알림은 따로 보냅니다.
+- ‘소스’ 화면에 도구 9개를 격자로 배치했습니다. 각 카드에 아이콘, 스위치, 활성 알림 채널이 표시됩니다. 카드를 선택하면 오른쪽에 설정 패널이 열립니다. 다른 화면의 스위치 크기도 동일하게 맞췄습니다.
+- 사이드바 언어 메뉴에 중국어 번체, 일본어, 한국어를 추가했습니다. 중국어 간체와 영어를 포함해 총 5개 언어를 지원합니다.
+- 감시 로그 보관 일수를 지우고 새로 입력할 수 있습니다. Enter 키를 누르거나 입력란을 벗어나면 저장되며, 비워 두면 기본값인 3일로 돌아갑니다. 업그레이드할 때는 기존 설정을 유지합니다.
+- Codex의 최종 응답이 없으면 빈 완료 알림을 보내지 않습니다. Codex 또는 Orca의 응답이 `NO_REPLY`뿐인 경우에도 완료 알림을 건너뜁니다. AI 요약을 끄면 알림 카드에서 요약이 꺼져 있다는 안내도 숨깁니다.
+- Feishu 기본 카드에서 Orca의 완료, 응답 대기, 실패 상태를 구분합니다. 표 개수 제한을 초과해 카드가 거부되면 해당 Webhook에만 서식 있는 텍스트로 한 번 다시 보냅니다.
 
 ### 2.20.0
 

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { normalizeLanguage } from '@/i18n';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { exit } from '@tauri-apps/plugin-process';
@@ -32,7 +33,7 @@ const appWindow = getCurrentWindow();
 const QUICK_START_DISMISSED_KEY = 'ai-notify-quick-start-dismissed';
 
 export default function App() {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const release = useUpdateCheck(VERSION);
   const { config, load, save, update, loading, error, setConfig } = useConfig();
   const watch = useWatch();
@@ -140,7 +141,7 @@ export default function App() {
       if (cancelled) return;
 
       if (cfg?.ui?.language) {
-        await i18n.changeLanguage(cfg.ui.language);
+        await i18n.changeLanguage(normalizeLanguage(cfg.ui.language));
       }
 
       if (runtimeStartupStatus) {
@@ -278,20 +279,15 @@ export default function App() {
   };
 
   if (!config) {
-    const isZh = i18n.language.toLowerCase().startsWith('zh');
-
     return (
       <div className="flex h-screen items-center justify-center px-6">
         {error ? (
           <div className="loading-card">
-            <div className="panel-kicker">{isZh ? 'Launch state' : 'Launch state'}</div>
             <div className="display-font mt-3 text-[24px] leading-none">
-              {isZh ? '应用初始化失败' : 'App initialization failed'}
+              {t('app.initFailed')}
             </div>
             <div className="mt-2 text-sm text-muted leading-relaxed">
-              {isZh
-                ? '当前界面卡在 Loading，通常是打包后的 sidecar 调用失败。请先重试；如果仍失败，下面这段错误就是排查入口。'
-                : 'The app is stuck on Loading because the packaged sidecar failed to start. Retry first; if it still fails, use the error below for diagnosis.'}
+              {t('app.initFailedHint')}
             </div>
             <pre className="mt-4 overflow-auto rounded-2xl bg-black/30 p-3 text-xs leading-relaxed text-white/80">
               {error}
@@ -302,11 +298,11 @@ export default function App() {
                 void load();
               }}
             >
-              {loading ? (isZh ? '重试中...' : 'Retrying...') : (isZh ? '重试' : 'Retry')}
+              {t(loading ? 'app.retrying' : 'app.retry')}
             </button>
           </div>
         ) : (
-          <div className="text-muted text-sm animate-pulse">Loading...</div>
+          <div className="text-muted text-sm animate-pulse">{t('app.loading')}</div>
         )}
       </div>
     );
@@ -350,23 +346,17 @@ export default function App() {
             </span>
             <span className={`flex-1 leading-relaxed ${envStatus.status === 'loaded' ? 'text-emerald-100/90' : 'text-yellow-100/90'}`}>
               {envStatus.error
-                ? ((config.ui.language || 'zh-CN').toLowerCase().startsWith('en')
-                    ? `Failed to check .env: ${envStatus.error}`
-                    : `检查 .env 失败：${envStatus.error}`)
+                ? t('env.error', { error: envStatus.error })
                 : envStatus.status === 'loaded'
-                  ? ((config.ui.language || 'zh-CN').toLowerCase().startsWith('en')
-                      ? `.env loaded successfully: ${envStatus.loadedEnvPath || envStatus.envPath}`
-                      : `.env 配置加载成功：${envStatus.loadedEnvPath || envStatus.envPath}`)
-                  : ((config.ui.language || 'zh-CN').toLowerCase().startsWith('en')
-                      ? `No .env found. Created ${envStatus.examplePath}; copy it to ${envStatus.envPath} and fill in your notification settings. On macOS, if Finder does not show .env.example, press Command+Shift+. to show hidden files.`
-                      : `未找到 .env，已创建 ${envStatus.examplePath}。请复制为 ${envStatus.envPath} 后填写通知配置。macOS 上如果 Finder 看不见 .env.example，请按 Command+Shift+. 显示隐藏文件。`)}
+                  ? t('env.loaded', { path: envStatus.loadedEnvPath || envStatus.envPath })
+                  : t('env.missing', { example: envStatus.examplePath, path: envStatus.envPath })}
             </span>
             {envStatus.status !== 'loaded' && envStatus.dataDir && (
               <button
                 onClick={handleOpenEnvFolder}
                 className="shrink-0 rounded-lg border border-yellow-400/30 px-2.5 py-1 text-xs text-yellow-100/90 hover:border-yellow-300/60 hover:text-yellow-50 transition-colors"
               >
-                {(config.ui.language || 'zh-CN').toLowerCase().startsWith('en') ? 'Open folder' : '打开目录'}
+                {t('env.openFolder')}
               </button>
             )}
             <button
@@ -377,7 +367,7 @@ export default function App() {
                   : 'border-yellow-400/30 text-yellow-100/80 hover:border-yellow-300/60 hover:text-yellow-50'
               }`}
             >
-              {(config.ui.language || 'zh-CN').toLowerCase().startsWith('en') ? 'Recheck' : '重新检测'}
+              {t('env.recheck')}
             </button>
             <button
               onClick={handleDismissEnvBanner}
@@ -386,7 +376,7 @@ export default function App() {
                   ? 'text-emerald-200/55 hover:text-emerald-100'
                   : 'text-yellow-400/60 hover:text-yellow-300'
               }`}
-              aria-label="dismiss"
+              aria-label={t('btn.dismiss')}
             >✕</button>
           </div>
         )}
@@ -394,14 +384,12 @@ export default function App() {
           <div className="mx-4 mt-4 flex items-start gap-3 rounded-xl border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 text-sm">
             <span className="mt-0.5 text-yellow-400">⚠</span>
             <span className="flex-1 text-yellow-200/90">
-              {(config.ui.language || 'zh-CN').toLowerCase().startsWith('en')
-                ? `${(showHooksBanner as string[]).join(', ')} hook${(showHooksBanner as string[]).length > 1 ? 's are' : ' is'} not installed. Without hooks, notifications rely on watch polling and may not fire at the right time. Go to Integrations → Hooks to install.`
-                : `${(showHooksBanner as string[]).join('、')} 的 hook 未安装。未安装时将回退到 watch 轮询，可能会出现提醒时机不够及时、与实际完成状态存在偏差的问题。请前往「集成 → Hooks」安装。`}
+              {t('hooks.missingBanner', { tools: (showHooksBanner as string[]).join(', ') })}
             </span>
             <button
               onClick={handleDismissHooksBanner}
               className="ml-1 shrink-0 text-yellow-400/60 hover:text-yellow-300 transition-colors"
-              aria-label="dismiss"
+              aria-label={t('btn.dismiss')}
             >✕</button>
           </div>
         )}

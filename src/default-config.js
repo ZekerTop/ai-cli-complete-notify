@@ -23,7 +23,7 @@ const DEFAULT_CONFIG = {
     autostart: false,
     silentStart: false,
     showUserGuide: true,
-    watchLogRetentionDays: 7,
+    watchLogRetentionDays: 3,
     autoFocusOnNotify: false,
     forceMaximizeOnFocus: false,
     focusTarget: 'auto', // auto | vscode | terminal
@@ -114,6 +114,15 @@ const DEFAULT_CONFIG = {
         email: false,
         gotify: false
       }
+    },
+    orca: {
+      enabled: true,
+      orcaMainOnly: true,
+      orcaInput: true,
+      orcaFailure: true,
+      minDurationMinutes: 0,
+      webhookUrls: [],
+      channels: { webhook: true, telegram: false, sound: true, desktop: true, email: false, gotify: false }
     },
     codex: {
       enabled: true,

@@ -1,3 +1,4 @@
+import orcaLogo from '@/assets/sources/orca.png';
 import zcodeLogo from '@/assets/sources/zcode.png';
 import claudeLogo from '@/assets/sources/claude-color.svg';
 import codexLogo from '@/assets/sources/codex.png';
@@ -104,6 +105,9 @@ export interface AppConfig {
       enabled: boolean;
       minDurationMinutes: number;
       onlyInteractive?: boolean;
+      orcaMainOnly?: boolean;
+      orcaInput?: boolean;
+      orcaFailure?: boolean;
       webhookUrls: string[];
       channels: Record<string, boolean>;
     }
@@ -163,7 +167,7 @@ export interface EnvSetupStatus {
 }
 
 export type ChannelKey = 'webhook' | 'telegram' | 'desktop' | 'sound' | 'email' | 'gotify';
-export type SourceKey = 'claude' | 'codex' | 'opencode' | 'gemini' | 'zcode' | 'deepseek' | 'grok' | 'antigravity';
+export type SourceKey = 'claude' | 'codex' | 'opencode' | 'gemini' | 'zcode' | 'deepseek' | 'grok' | 'antigravity' | 'orca';
 
 export const CHANNELS: { key: ChannelKey; titleKey: string; descKey: string }[] = [
   { key: 'webhook', titleKey: 'channel.webhook', descKey: 'channel.webhook.desc' },
@@ -182,5 +186,6 @@ export const SOURCES: { key: SourceKey; titleKey: string; descKey: string; logo?
   { key: 'zcode', titleKey: 'source.zcode', descKey: 'source.zcode.desc', logo: zcodeLogo },
   { key: 'deepseek', titleKey: 'source.deepseek', descKey: 'source.deepseek.desc', logo: deepseekLogo },
   { key: 'grok', titleKey: 'source.grok', descKey: 'source.grok.desc', logo: grokLogo },
+  { key: 'orca', titleKey: 'source.orca', descKey: 'source.orca.desc', logo: orcaLogo },
   { key: 'antigravity', titleKey: 'source.antigravity', descKey: 'source.antigravity.desc', logo: antigravityLogo },
 ];

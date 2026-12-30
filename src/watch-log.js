@@ -13,7 +13,7 @@ function ensureLogDir() {
 
 function toRetentionDays(value) {
   const days = Number(value);
-  if (!Number.isFinite(days) || days < 1) return 7;
+  if (!Number.isFinite(days) || days < 1) return 3;
   return Math.max(1, Math.floor(days));
 }
 

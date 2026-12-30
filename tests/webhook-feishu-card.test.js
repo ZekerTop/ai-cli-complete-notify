@@ -3,6 +3,71 @@ const { EventEmitter } = require('node:events');
 const https = require('node:https');
 const test = require('node:test');
 
+test('Only a rejected Feishu table card falls back to a post on that webhook', async (t) => {
+  const { notifyWebhook } = require('../src/notifiers/webhook');
+  const sent = [];
+  const table = '| A | B |\n|---|---|\n| 1 | 2 |';
+  const body = Array(9).fill(table).join('\n\n') + '\n![preview](/local/private.png)';
+  const request = {
+    config: { channels: { webhook: {
+      urls: ['https://open.feishu.cn/limited', 'https://open.feishu.cn/other'],
+      urlsEnv: 'TEST_EMPTY_URLS', useFeishuCard: true, useFeishuCardEnv: 'TEST_CARD_MODE',
+      includeOutputWhenSummaryEnv: 'TEST_OUTPUT_MODE',
+    } } },
+    sourceLabel: 'Codex', title: '[Codex] sample', projectName: 'sample', taskInfo: '完成',
+    outputContent: body, contentText: 'Source: Codex',
+  };
+  let reject = { code: 230099, msg: 'ErrCode: 11310; ErrMsg: card table number over limit' };
+  let status = 200;
+  let postCode = 0;
+  t.mock.method(https, 'request', (options, callback) => {
+    const req = new EventEmitter();
+    let data = '';
+    req.write = chunk => { data += chunk; };
+    req.setTimeout = () => {};
+    req.end = () => {
+      const payload = JSON.parse(data);
+      sent.push([options.path, payload]);
+      const limited = options.path === '/limited' && payload.msg_type === 'interactive';
+      const res = new EventEmitter();
+      res.statusCode = limited ? status : 200;
+      callback(res);
+      res.emit('data', JSON.stringify(limited ? reject : { code: payload.msg_type === 'post' ? postCode : 0 }));
+      res.emit('end');
+    };
+    return req;
+  });
+  const result = await notifyWebhook(request);
+  assert.equal(result.ok, true);
+  assert.deepEqual(sent.map(([url, p]) => [url, p.msg_type]), [
+    ['/limited', 'interactive'], ['/limited', 'post'], ['/other', 'interactive'],
+  ]);
+  assert.deepEqual(result.results.map(r => r.format), ['feishu_post', 'feishu_card']);
+  assert.deepEqual(sent[0][1], sent[2][1]);
+  const post = sent[1][1].content.post.zh_cn;
+  assert.equal(post.title, request.title);
+  assert.ok(post.content[0][0].text.includes(table));
+  assert.doesNotMatch(post.content[0][0].text, /private\.png/);
+
+  sent.length = 0;
+  status = 400;
+  reject = { code: 11310 };
+  const summary = await notifyWebhook({ ...request, taskInfo: 'summary only', summaryUsed: true });
+  assert.equal(summary.ok, true);
+  assert.match(JSON.stringify(sent[1][1]), /summary only/);
+  assert.doesNotMatch(JSON.stringify(sent[1][1]), /private\.png|\| A \|/);
+
+  sent.length = 0;
+  status = 200;
+  postCode = 42;
+  assert.equal((await notifyWebhook(request)).ok, false);
+  assert.equal(sent.length, 3);
+  sent.length = 0;
+  reject = { code: 230099, msg: 'other error' };
+  assert.equal((await notifyWebhook(request)).ok, false);
+  assert.equal(sent.length, 2);
+});
+
 test('Feishu interactive cards preserve output and use the source’s logo', async (t) => {
   const originalRequest = https.request;
   const envNames = [
@@ -43,6 +108,14 @@ test('Feishu interactive cards preserve output and use the source’s logo', asy
 
   delete require.cache[require.resolve('../src/notifiers/webhook')];
   const { notifyWebhook } = require('../src/notifiers/webhook');
+  await notifyWebhook({
+    config: { channels: { webhook: { urls: ['https://open.feishu.cn/open-apis/bot/v2/hook/test'], useFeishuCard: true } } },
+    kind: 'confirm', sourceLabel: 'Codex', outputContent: '请选择 A 或 B', taskInfo: '确认提醒',
+  });
+  assert.equal(postedPayload.card.header.title.content, 'Codex 等待你回复');
+  assert.match(JSON.stringify(postedPayload.card), /请选择 A 或 B/);
+  assert.doesNotMatch(JSON.stringify(postedPayload.card), /完成时间|耗时/);
+
 
   const result = await notifyWebhook({
     config: {
